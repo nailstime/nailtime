@@ -14,20 +14,25 @@ const frameSrc = (dir: string, i: number) => `/hero/${dir}/${String(i + 1).padSt
 const STOPS = [0, 1, 2, 2, 3, 4]
 const VIDEO = [0, 1, 2, 2.5, 3, 4]
 const MORPH_STOP = 2
-// Each stop holds for HOLD and moves to the next over MOVE; the last stop gets an
-// extra TAIL so the booking buttons linger before the next section scrolls in.
-const HOLD = .75
-const MOVE = .25
-const TAIL = .45
-const UNITS = STOPS.length * HOLD + (STOPS.length - 1) * MOVE + TAIL
+// Each stop holds for HOLD and moves to the next over MOVE. The first stop is already on
+// screen before anyone scrolls, so it only holds for FIRST; the last gets an extra TAIL
+// so the booking buttons linger before the next section scrolls in.
+const HOLD = .55
+const MOVE = .45
+const FIRST = .2
+const TAIL = .35
+const SKIP = HOLD - FIRST
+const UNITS = STOPS.length * HOLD + (STOPS.length - 1) * MOVE + TAIL - SKIP
 // How much of the video keeps playing while copy holds (the rest plays in the moves).
-const DRIFT = .3
+const DRIFT = .55
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 const ease = (v: number) => { const t = clamp(v); return t * t * (3 - 2 * t) }
 const lerpAt = (values: number[], x: number) => {
   const i = Math.min(values.length - 2, Math.floor(x))
   return values[i] + (values[i + 1] - values[i]) * (x - i)
 }
+
+const BookButton = () => <Link href="/booking" className={s.book}>จองคิว <ArrowUpRight size={15} /></Link>
 
 export function StoryHero() {
   const root = useRef<HTMLElement>(null)
@@ -74,7 +79,7 @@ export function StoryHero() {
       // `stop` parks on each stop for HOLD, then eases to the next; `steady` moves evenly.
       // The video mostly follows `stop` so the busy pour/hand shots don't race past the copy.
       const last = STOPS.length - 1
-      const u = p * UNITS
+      const u = p * UNITS + SKIP
       const k = Math.min(last, Math.floor(u / (HOLD + MOVE)))
       const stop = k === last ? last : k + ease((u - k * (HOLD + MOVE) - HOLD) / MOVE)
       const steady = Math.max(0, Math.min(last, (u - HOLD / 2) / (HOLD + MOVE)))
@@ -133,7 +138,7 @@ export function StoryHero() {
       return
     }
     const height = (el.firstElementChild as HTMLElement).offsetHeight
-    const at = STOPS.indexOf(index) * (HOLD + MOVE) + HOLD / 2
+    const at = Math.max(0, STOPS.indexOf(index) * (HOLD + MOVE) + HOLD / 2 - SKIP)
     window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 68 + (el.offsetHeight - height) * (at / UNITS), behavior: 'smooth' })
   }
 
@@ -149,23 +154,27 @@ export function StoryHero() {
         <span className={s.kicker}>01 / TIME</span>
         <h1>Because your<br /><em>time matters.</em></h1>
         <p>ในวันที่ทุกอย่างหมุนเร็วขึ้น<br />บางครั้งสิ่งที่เราต้องการที่สุด<br />คือเวลาเล็ก ๆ ให้กับตัวเอง</p>
+        <BookButton />
         <button className={s.begin} onClick={() => goTo(1)}><ArrowDown size={15} /> TAKE A LITTLE TIME</button>
       </article>
       <article data-panel className={`${s.panel} ${s.pause}`}>
         <span className={s.kicker}>02 / PAUSE</span>
         <h2>A moment<br /><em>to pause.</em></h2>
         <p>วางทุกอย่างไว้ข้างนอก<br />แล้วให้เวลานี้เป็นของคุณ</p>
+        <BookButton />
         <span className={s.whisper}>BREATHE IN. &nbsp; SLOW DOWN.</span>
       </article>
       <article data-panel className={`${s.panel} ${s.beauty}`}>
         <span className={s.kicker}>03 / BEAUTY</span>
         <h2><span className={s.morph}><span>Beauty</span><em>Happiness</em></span><span className={s.subtitle}>is more than what you see.</span></h2>
         <p>ความสวยไม่ใช่แค่สีบนปลายเล็บ<br />แต่คือความรู้สึกดีที่คุณพากลับไปด้วย</p>
+        <BookButton />
       </article>
       <article data-panel className={`${s.panel} ${s.craft}`}>
         <span className={s.kicker}>04 / CRAFT</span>
         <h2>Made<br /><em>with care.</em></h2>
         <p>สีเจลพรีเมียม<br />เทคนิคที่ประณีต<br />และความใส่ใจในทุกรายละเอียด</p>
+        <BookButton />
         <span className={s.whisper}>EVERY CURVE. EVERY COLOR. EVERY YOU.</span>
       </article>
       <article data-panel className={`${s.panel} ${s.payoff}`}>
