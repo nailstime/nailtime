@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { ArrowDown, ArrowUpRight } from 'lucide-react'
 import s from './story.module.css'
@@ -25,6 +25,27 @@ const SKIP = HOLD - FIRST
 const UNITS = STOPS.length * HOLD + (STOPS.length - 1) * MOVE + TAIL - SKIP
 // How much of the video keeps playing while copy holds (the rest plays in the moves).
 const DRIFT = .55
+// Camera per stop on desktop: how far to push in, and the point of the frame
+// (0–1) that stays put while it does. Pause leans into the bottle, Beauty
+// slides the pour right to make room for the centred copy, Craft fills the
+// screen with the nails.
+const ZOOM = [1.04, 1.2, 1.12, 1.12, 1.32, 1.02]
+const FOCUS_X = [.72, .72, 0, 0, .76, .7]
+const FOCUS_Y = [.55, .42, .25, .25, .5, .5]
+// On phones the frame is pushed up so the subject sits above the copy,
+// which is anchored to the bottom of the screen.
+const PHONE_LIFT = .17
+// Foreground petals and drops, drifting past faster than the footage behind them.
+// x/y in % of the stage, size in px, speed in screens over the whole story.
+const BITS = [
+  { x: 86, y: 18, size: 150, speed: 1.9, spin: 70, blur: 9, kind: 'petal', phone: true },
+  { x: 93, y: 72, size: 46, speed: 1.2, spin: -120, blur: 0, kind: 'drop', phone: false },
+  { x: 62, y: 104, size: 70, speed: 2.6, spin: 160, blur: 3, kind: 'petal', phone: true },
+  { x: -3, y: 96, size: 210, speed: 2.2, spin: -50, blur: 14, kind: 'petal', phone: false },
+  { x: 48, y: 128, size: 28, speed: 3.1, spin: 0, blur: 0, kind: 'drop', phone: true },
+  { x: 76, y: 140, size: 96, speed: 3.4, spin: -140, blur: 5, kind: 'petal', phone: false },
+  { x: 18, y: 150, size: 40, speed: 2.9, spin: 90, blur: 1, kind: 'petal', phone: true },
+]
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 const ease = (v: number) => { const t = clamp(v); return t * t * (3 - 2 * t) }
 const lerpAt = (values: number[], x: number) => {
@@ -45,29 +66,40 @@ export function StoryHero() {
     if (!el || !target || !ctx) return
     const media = matchMedia('(prefers-reduced-motion: reduce)')
     const panels = Array.from(el.querySelectorAll<HTMLElement>('[data-panel]'))
-    const dir = innerWidth < 760 ? 'mobile' : 'desktop'
+    const phone = innerWidth < 760
+    const dir = phone ? 'mobile' : 'desktop'
     const frames: HTMLImageElement[] = []
     const loaded: boolean[] = []
-    let raf = 0, current = -1, frame = 0, drawn = -1
+    let raf = 0, current = -1, frame = 0, drawn = ''
+    let zoom = 1, fx = .5, fy = .5
 
     const draw = () => {
       // Fall back to the nearest earlier frame that has finished loading.
       if (!target.width || !target.height) return
       let i = frame
       while (i > 0 && !loaded[i]) i--
-      if (!loaded[i] || i === drawn) return
-      drawn = i
+      const key = `${i}|${zoom.toFixed(3)}|${fx.toFixed(3)}|${fy.toFixed(3)}`
+      if (!loaded[i] || key === drawn) return
+      drawn = key
       const img = frames[i], w = target.width, h = target.height
-      const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight)
-      const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale
-      ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh)
+      const cover = Math.max(w / img.naturalWidth, h / img.naturalHeight)
+      const dw = img.naturalWidth * cover * zoom, dh = img.naturalHeight * cover * zoom
+      // Keep the focus point where it sits at zoom 1, then clamp so the frame still covers.
+      const bw = img.naturalWidth * cover, bh = img.naturalHeight * cover
+      let x = (w - bw) / 2 + fx * bw - fx * dw
+      let y = (h - bh) / 2 + fy * bh - fy * dh
+      x = Math.min(0, Math.max(w - dw, x))
+      y = phone ? (h - dh) / 2 - h * PHONE_LIFT : Math.min(0, Math.max(h - dh, y))
+      ctx.fillStyle = '#faf8f5'
+      ctx.fillRect(0, 0, w, h)
+      ctx.drawImage(img, x, y, dw, dh)
       target.dataset.ready = ''
     }
     const size = () => {
       const dpr = Math.min(devicePixelRatio || 1, 2)
       target.width = Math.round(target.clientWidth * dpr)
       target.height = Math.round(target.clientHeight * dpr)
-      drawn = -1
+      drawn = ''
     }
     const update = () => {
       raf = 0
@@ -91,8 +123,11 @@ export function StoryHero() {
         const distance = t - i
         // Fully gone by the midpoint between chapters so two headlines never overlap.
         const opacity = 1 - ease((Math.abs(distance) - .18) / .3)
+        const away = clamp(Math.abs(distance) - .1)
         panel.style.setProperty('--alpha', String(opacity))
-        panel.style.setProperty('--shift', `${-distance * 38}px`)
+        panel.style.setProperty('--shift', `${-distance * 64}px`)
+        panel.style.setProperty('--blur', `${(away * 14).toFixed(2)}px`)
+        panel.style.setProperty('--scale', String(1 - away * .06))
         panel.inert = !reduced && index !== i
         if (reduced) panel.removeAttribute('aria-hidden')
         else panel.setAttribute('aria-hidden', String(index !== i))
@@ -100,7 +135,17 @@ export function StoryHero() {
       el.style.setProperty('--progress', String(p))
       el.style.setProperty('--happiness', String(morph))
       el.style.setProperty('--beauty', String(1 - morph))
-      frame = Math.round((lerpAt(VIDEO, DRIFT * steady + (1 - DRIFT) * stop) / 4) * (FRAME_COUNT - 1))
+      // Beauty swaps the left-hand wash for a soft glow behind centred copy.
+      const centre = clamp(1 - Math.abs(t - 2) * 1.6)
+      el.style.setProperty('--wash', String(1 - centre))
+      el.style.setProperty('--glow', String(centre))
+      const at = DRIFT * steady + (1 - DRIFT) * stop
+      frame = Math.round((lerpAt(VIDEO, at) / 4) * (FRAME_COUNT - 1))
+      // Drift the camera a touch while each stop holds so it never sits dead still.
+      const breathe = 1 + (steady - Math.floor(steady)) * .025
+      zoom = phone ? 1 : lerpAt(ZOOM, stop) * breathe
+      fx = lerpAt(FOCUS_X, stop)
+      fy = lerpAt(FOCUS_Y, stop)
       if (!reduced) draw()
     }
     const schedule = () => { if (!raf) raf = requestAnimationFrame(update) }
@@ -111,7 +156,7 @@ export function StoryHero() {
     for (let i = 0; i < FRAME_COUNT; i++) {
       const img = new Image()
       img.decoding = 'async'
-      img.onload = () => { loaded[i] = true; if (Math.abs(i - frame) < 3 || i === 0) { drawn = -1; draw() } }
+      img.onload = () => { loaded[i] = true; if (Math.abs(i - frame) < 3 || i === 0) { drawn = ''; draw() } }
       img.src = frameSrc(dir, i)
       frames.push(img)
     }
@@ -184,6 +229,13 @@ export function StoryHero() {
         <div className={s.brand}>NAIL TIME <span>& SPA</span></div>
         <div className={s.actions}><Link href="/booking">Book Your Time <ArrowUpRight size={17} /></Link><a href="#menu">Explore Our Services <ArrowUpRight size={17} /></a></div>
       </article>
+
+      <div className={s.foreground} aria-hidden="true">
+        {BITS.map((b, i) => <span key={i} className={`${s.bit} ${b.kind === 'drop' ? s.drop : s.petal} ${b.phone ? '' : s.wide}`} style={{
+          left: `${b.x}%`, top: `${b.y}%`, width: b.size, height: b.size,
+          '--speed': b.speed, '--spin': `${b.spin}deg`, filter: b.blur ? `blur(${b.blur}px)` : undefined,
+        } as CSSProperties} />)}
+      </div>
 
       <div className={s.bottomline}>
         <span className={s.scrollHint}>SCROLL TO FEEL <ArrowDown size={12} /></span>
