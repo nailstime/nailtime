@@ -70,3 +70,40 @@ export function paintPolish(ctx: CanvasRenderingContext2D, photo: HTMLImageEleme
   paint.putImageData(image, 0, 0)
   ctx.drawImage(layer, 1050, 195, 600, 705)
 }
+
+// Render only the small polish crop on pointer movement, keeping the baked texture intact.
+export function reflectPolish(ctx: CanvasRenderingContext2D, finish: Finish, tilt: number) {
+  if (finish === 'matte') return
+  ctx.save()
+  ctx.translate(1050, 195)
+  ctx.scale(.75, .75)
+  ctx.globalCompositeOperation = 'screen'
+  for (const nail of nails) {
+    const [ax, ay, bx, by] = nail.axis
+    ctx.save()
+    ctx.clip(new Path2D(nail.path), 'evenodd')
+    ctx.translate(ax, ay)
+    ctx.rotate(Math.atan2(ay - by, ax - bx) + Math.PI / 2)
+    ctx.scale(nail.radius, Math.hypot(bx - ax, by - ay))
+    const center = -.28 + tilt * .55
+    const light = ctx.createLinearGradient(center - .55, 0, center + .55, 0)
+    light.addColorStop(0, 'transparent')
+    light.addColorStop(.32, finish === 'chrome' ? '#a4d5ff77' : '#fff9f319')
+    light.addColorStop(.5, '#fff8ed52')
+    light.addColorStop(.72, finish === 'chrome' ? '#ffc2e884' : '#fff7e818')
+    light.addColorStop(1, 'transparent')
+    ctx.fillStyle = light
+    ctx.globalAlpha = nail.opacity ?? .88
+    ctx.fillRect(-2, -.2, 4, 1.4)
+    if (finish === 'glitter') {
+      ctx.fillStyle = '#fff5dd'
+      for (let j=1; j<=95; j++) {
+        const x = Math.sin(j*327) * .9
+        ctx.globalAlpha = bell((x-center)*4) * (.5 + .5*Math.sin(j+tilt*14))
+        ctx.fillRect(x, (j*.618)%1, .045, .013)
+      }
+    }
+    ctx.restore()
+  }
+  ctx.restore()
+}

@@ -3,7 +3,7 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { FINISH_OPTIONS, SHADES } from '../data'
-import { paintPolish } from './paintPolish'
+import { paintPolish, reflectPolish } from './paintPolish'
 import styles from '../site.module.css'
 import s from '../story.module.css'
 
@@ -13,16 +13,73 @@ type Selection = { shade: Shade; finish: Finish }
 
 export function HandPreview({ shade, finish }: Selection) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const painted = useRef(false)
   useEffect(() => {
-    const ctx = ref.current?.getContext('2d')
-    if (!ctx) return
+    const canvas = ref.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)')
     const photo = new Image()
+    const next = document.createElement('canvas')
+    next.width = canvas.width
+    next.height = canvas.height
+    const surface = next.getContext('2d')
+    if (!surface) return
+    let raf = 0, tilt = 0, ready = false
+    const draw = () => {
+      raf = 0
+      ctx.drawImage(next, 1050, 195, 600, 705, 1050, 195, 600, 705)
+      if (!reduce.matches) reflectPolish(ctx, finish, tilt)
+    }
+    const move = (event: PointerEvent) => {
+      if (!ready || reduce.matches || finish === 'matte') return
+      const bounds = canvas.getBoundingClientRect()
+      if (bounds.bottom < 0 || bounds.top > innerHeight) return
+      const x = (event.clientX - bounds.left) / bounds.width
+      const y = (event.clientY - bounds.top) / bounds.height
+      const value = Math.max(-1, Math.min(1, (x-.6)*2 + (y-.5)*.5))
+      if (Math.abs(value-tilt) < .01) return
+      tilt = value
+      if (!raf) raf = requestAnimationFrame(draw)
+    }
     photo.onload = () => {
-      ctx.drawImage(photo, 0, 0, 1920, 1080)
-      if (shade.id !== 'sakura' || finish !== 'gloss') paintPolish(ctx, photo, shade.hex, finish)
+      surface.drawImage(photo, 0, 0, next.width, next.height)
+      if (shade.id !== 'sakura' || finish !== 'gloss') paintPolish(surface, photo, shade.hex, finish)
+      if (!painted.current || reduce.matches) {
+        ctx.drawImage(next, 0, 0)
+        painted.current = ready = true
+        return
+      }
+      const start = performance.now()
+      const wipe = (now: number) => {
+        const t = Math.min(1, (now-start)/440)
+        if (t >= 1) {
+          ready = true
+          draw()
+          return
+        }
+        // The diagonal edge follows the brush across the nail beds.
+        const edge = 1030 + 820*t
+        ctx.save()
+        ctx.beginPath()
+        ctx.moveTo(1050, 195)
+        ctx.lineTo(edge, 195)
+        ctx.lineTo(edge-165, 900)
+        ctx.lineTo(1050, 900)
+        ctx.clip()
+        ctx.drawImage(next, 1050, 195, 600, 705, 1050, 195, 600, 705)
+        ctx.restore()
+        raf = requestAnimationFrame(wipe)
+      }
+      raf = requestAnimationFrame(wipe)
     }
     photo.src = '/hero/desktop/0193.webp'
-    return () => { photo.onload = null }
+    window.addEventListener('pointermove', move, { passive:true })
+    return () => {
+      photo.onload = null
+      cancelAnimationFrame(raf)
+      window.removeEventListener('pointermove', move)
+    }
   }, [shade, finish])
   return <canvas className={s.hand} width={1920} height={1080} ref={ref} />
 }
@@ -89,7 +146,7 @@ export function GelStudio({shade, finish, pickShade, pickFinish}: Selection & {
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs leading-relaxed text-[var(--nt-ink-2)]">
             สีบนจอเป็นโทนตัวอย่าง ช่างผสมให้ตรงโทนได้ที่ร้าน
-            <br className="hidden sm:block" /> แจ้งชื่อสี <strong className="text-[var(--nt-ink)]">{shade.name}</strong> ตอนมาทำได้เลย
+            <br className="hidden sm:block" /> สีที่เลือกจะปรากฏในหมายเหตุเมื่อจองคิว
           </p>
           <a
             href="#reserve"

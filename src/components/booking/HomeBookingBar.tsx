@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
+import { BookingLink } from '../site/BookingChoice'
 import { ArrowUpRight, Check, ChevronDown } from 'lucide-react'
 
 type Service = {
@@ -188,7 +188,7 @@ export function HomeBookingBar() {
 
           {openPanel === 'services' && (
             <div className={`absolute left-0 right-0 ${dropDir === 'up' ? 'bottom-full mb-2' : 'top-full mt-2'} z-40 max-h-[70svh] overflow-y-auto rounded-2xl border border-sand/20 bg-white p-2 shadow-xl md:left-4 md:right-4 md:max-h-80`}>
-              {services.length === 0 && <p className="p-3 text-sm">ยังไม่มีรายการบริการ <Link className="underline" href="/booking">ไปหน้าจองคิว</Link></p>}
+              {services.length === 0 && <p className="p-3 text-sm">ยังไม่มีรายการบริการ <BookingLink className="underline" href="/booking">ไปหน้าจองคิว</BookingLink></p>}
               {services.map(service => {
                 const selected = selectedServiceIds.includes(service.id)
                 return (
@@ -309,7 +309,7 @@ export function HomeBookingBar() {
         </div>
 
         <div className="flex items-center pt-3 md:pt-0 md:pl-6">
-          <Link
+          <BookingLink
             data-book-cta
             href={bookingHref}
             aria-disabled={!selectedSlot}
@@ -317,7 +317,7 @@ export function HomeBookingBar() {
             className="inline-flex min-h-14 w-full items-center justify-center gap-6 bg-[#762d43] px-8 text-sm font-medium text-white hover:bg-[#602136] aria-disabled:pointer-events-none aria-disabled:bg-[#80676e]"
           >
             จองคิว <ArrowUpRight size={18} aria-hidden="true" />
-          </Link>
+          </BookingLink>
         </div>
       </div>
     </div>

@@ -58,6 +58,7 @@ export const PILLARS = [
   { jp: 'トレンド', en: 'Tips & Trends', th: 'อัปเดตเทรนด์ใหม่ทุกซีซั่น ช่างช่วยแนะนำสีและลายที่เข้ากับมือคุณ' },
 ]
 
+export const COLLECTIONS = ['Soft Romance', 'Cherry Ribbon', 'Midnight Bloom', 'Blue Porcelain', 'Winter Pearls', 'Ruby Wishes']
 export const WORKS = [1, 2, 3, 4, 5, 6].map((n) => `/images/portfolio/${n}.webp`)
 export const CATALOG = Array.from({ length: 11 }, (_, i) => `/images/catalog/${i + 1}.webp`)
 

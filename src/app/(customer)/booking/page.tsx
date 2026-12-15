@@ -5,7 +5,8 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { Check, Plus, ArrowRight, ArrowUpRight } from 'lucide-react'
-import { HeaderBrand } from '@/components/site/Brand'
+import { SHADES, FINISH_OPTIONS, COLLECTIONS } from '@/components/site/data'
+import { StudioBrand, HeaderBrand } from '@/components/site/Brand'
 import styles from './booking.module.css'
 
 type Service = { id: string; name: string; name_en: string | null; duration: number; price: number | null }
@@ -48,7 +49,15 @@ function BookingContent() {
   const [selectedDate, setSelectedDate] = useState<string>('')
   const [slots, setSlots] = useState<SlotRow[]>([])
   const [selectedSlot, setSelectedSlot] = useState<SlotRow | null>(null)
-  const [form, setForm] = useState({ name: '', phone: '', lineId: '', note: '' })
+  const shade = SHADES.find(item => item.id === searchParams.get('shade'))
+  const finish = FINISH_OPTIONS.find(item => item.id === searchParams.get('finish'))
+  const work = Number(searchParams.get('work'))
+  const collection = Number.isInteger(work) ? COLLECTIONS[work - 1] : undefined
+  const inspiration = [
+    collection && 'ลายอ้างอิง No. ' + String(work).padStart(2, '0') + ' · ' + collection,
+    shade && 'สี ' + shade.name + (finish ? ' · ' + finish.th : ''),
+  ].filter(Boolean).join(' / ')
+  const [form, setForm] = useState({ name: '', phone: '', lineId: '', note: inspiration })
   const [loading, setLoading] = useState(false)
   const [slotsLoading, setSlotsLoading] = useState(false)
   const [error, setError] = useState('')
@@ -173,6 +182,7 @@ function BookingContent() {
 
   return (
     <>
+      <div className={styles.arrival} aria-hidden="true"><StudioBrand /></div>
       <header className={styles.header}>
         <Link href="/" aria-label="Nail Time & Spa หน้าแรก"><HeaderBrand /></Link>
         <Link href="/booking/status">เช็กสถานะการจอง <ArrowUpRight size={16} /></Link>
@@ -207,6 +217,13 @@ function BookingContent() {
               </li>
             ))}
           </ol>
+          {inspiration && step < 3 && (
+            <div className={styles.inspiration}>
+              {collection && <Image src={'/images/portfolio/' + work + '.webp'} alt={collection} width={50} height={58} />}
+              {shade && <span style={{ backgroundColor: shade.hex }} />}
+              <p>{inspiration}<small>ปรับรายละเอียดในหมายเหตุขั้นสุดท้ายได้</small></p>
+            </div>
+          )}
         {/* Step 0: Select Service */}
         {step === 0 && (
           <div>

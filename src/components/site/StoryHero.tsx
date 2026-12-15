@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUpRight } from 'lucide-react'
 import { GelStudio, HandPreview } from './studio/GelStudio'
-import { SHADES, type FINISH_OPTIONS } from './data'
+import { usePolish } from './BookingChoice'
+import { SHADES } from './data'
 import s from './story.module.css'
 import { StudioBrand } from './Brand'
 
@@ -21,8 +22,9 @@ export function StoryHero({ children }: { children: React.ReactNode }) {
   const video = useRef<HTMLVideoElement>(null)
   const slot = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
-  const [shade, setShade] = useState<(typeof SHADES)[number]>(SHADES[1])
-  const [finish, setFinish] = useState<(typeof FINISH_OPTIONS)[number]['id']>('gloss')
+  const { polish, choose } = usePolish()
+  const shade = polish?.shade ?? SHADES[1]
+  const finish = polish?.finish ?? 'gloss'
 
   useEffect(() => {
     const el = root.current, film = video.current
@@ -65,12 +67,16 @@ export function StoryHero({ children }: { children: React.ReactNode }) {
       const reveal = ease(progress * 2.6)
       const start = film.getBoundingClientRect()
       const end = frame.getBoundingClientRect()
+      const filmWidth = Math.max(start.width, start.height * 16 / 9)
+      const crop = start.height < height * .8 ? .96 : .74
+      el.style.setProperty('--edge-x', (start.width * crop + filmWidth * (.635 - crop)) + 'px')
+      el.style.setProperty('--edge-y', (start.height * .6 - filmWidth * 9 / 16 * .1) + 'px')
       const mix = (a: number, b: number) => a + (b - a) * settle
       frame.style.setProperty('--width', mix(start.width, end.width) + 'px')
       frame.style.setProperty('--height', mix(start.height, end.height) + 'px')
       frame.style.setProperty('--x', moving ? (start.left - end.left) * (1 - settle) + 'px' : '0px')
       frame.style.setProperty('--y', moving ? (68 - end.top) * (1 - settle) + 'px' : '0px')
-      frame.style.setProperty('--crop', mix(start.height < height * .8 ? 96 : 74, 98) + '%')
+      frame.style.setProperty('--crop', mix(crop * 100, 98) + '%')
       frame.style.setProperty('--curve', (settle * 120) + 'px')
       frame.style.setProperty('--reveal', String(reveal))
       frame.style.visibility = progress > 0 ? 'visible' : 'hidden'
@@ -82,6 +88,7 @@ export function StoryHero({ children }: { children: React.ReactNode }) {
       const fraction = clamp(position - from)
       desired = seconds[from] + (seconds[from+1] - seconds[from]) * fraction
       seek()
+      el.style.setProperty('--glint', String(1 - ease(position * 3)))
       el.style.setProperty('--progress', String(position / 4))
       el.style.setProperty('--wash', String(1 - ease((position - 1.2) * 2) + ease((position - 2.2) * 2)))
       const morph = ease((position - 1.95) * 5)
@@ -132,10 +139,11 @@ export function StoryHero({ children }: { children: React.ReactNode }) {
   return <>
   <section id="top" ref={root} className={s.hero} data-motion="full" aria-label="เรื่องราวของ Nail Time">
     <div className={s.stage}>
-      <div className={s.topline}><span>NAIL TIME & SPA</span><span>A LITTLE TIME, JUST FOR YOU.</span><a href="#studio">ข้ามไปลองสี <ArrowUpRight size={12} /></a></div>
+      <div className={s.topline}><span>A LITTLE TIME, JUST FOR YOU.</span><a href="#studio">ข้ามไปลองสี <ArrowUpRight size={12} /></a></div>
       <div className={s.visuals} aria-hidden="true">
         <video ref={video} className={s.film} poster="/hero/ivory.webp" muted playsInline preload="auto" />
         <div className={s.shade} />
+        <div className={s.glint} />
       </div>
 
       <article data-panel className={`${s.panel} ${s.time}`}>
@@ -189,7 +197,7 @@ export function StoryHero({ children }: { children: React.ReactNode }) {
       <div className={s.controls}>
         <span className={s.kicker}>02 — THE COLOR PLAYGROUND</span>
         <h2 id="studio-title">Find your<br /><em>kind of color.</em></h2>
-        <GelStudio shade={shade} finish={finish} pickShade={setShade} pickFinish={setFinish} />
+        <GelStudio shade={shade} finish={finish} pickShade={next => choose({ shade: next, finish })} pickFinish={next => choose({ shade, finish: next })} />
       </div>
     </section>
     {children}

@@ -1,3 +1,4 @@
+import { BookingChoice, BookingLink } from './BookingChoice'
 import { StudioBrand } from './Brand'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -19,6 +20,7 @@ type Service = { id: string; name: string; description: string | null; duration:
 export function EditorialHome({ services }: { services: Service[] }) {
   return (
     <div className={`${base.root} ${s.page} ${anuphan.variable} ${shippori.variable}`}>
+      <BookingChoice>
       <ScrollProgress />
       <SiteNav />
       <a className={s.skip} href="#main-content">ข้ามไปเนื้อหาหลัก</a>
@@ -34,7 +36,17 @@ export function EditorialHome({ services }: { services: Service[] }) {
         </section>
         </StoryHero>
 
-        <section id="register" className={s.offer}><span className={s.smallFlower} aria-hidden="true">✳</span><div><span className={s.eyebrow}>A LITTLE HELLO, FROM US</span><h2>ครั้งแรกของคุณ <em>พิเศษเสมอ</em></h2><p>รับส่วนลด 50 บาทสำหรับการทำเล็บครั้งแรก<br />ลงทะเบียน แล้วเพิ่มเพื่อน LINE เพื่อรับสิทธิ์</p></div><div className={s.offerForm}><LineCouponForm /></div></section>
+        <section id="register" className={s.offer}>
+          <div className={s.voucher}>
+            <div className={s.giftValue}><span>NAIL TIME & SPA</span><strong>฿50</strong><span>GIFT VOUCHER</span></div>
+            <div className={s.giftText}>
+              <h2>A little gift, <em>for you.</em></h2>
+              <p>รับส่วนลด 50 บาท สำหรับการทำเล็บครั้งแรก</p>
+              <p>ลงทะเบียนแล้วเพิ่มเพื่อนใน LINE เพื่อรับสิทธิ์</p>
+            </div>
+            <div className={s.offerForm}><LineCouponForm /></div>
+          </div>
+        </section>
 
         <section id="works" className={s.works}>
           <div className={s.sectionLabel}><span>03 — SELECTED WORK</span><span>HANDCRAFTED, NEVER THE SAME.</span></div>
@@ -44,7 +56,7 @@ export function EditorialHome({ services }: { services: Service[] }) {
         </section>
 
         <section id="services" className={s.ritual}>
-          <div className={s.ritualVisual}><EditorialMotion amount={65} className={s.ritualImage}><Image src="/images/portfolio/3.webp" alt="งานทำเล็บและรายละเอียดการตกแต่งโดยช่าง Nail Time" fill sizes="(min-width: 900px) 50vw, 100vw" className={s.cover} /></EditorialMotion><span className={s.ritualStamp}>GOOD NAILS.<br /><em>Good mood.</em></span></div>
+          <div className={s.ritualVisual}><EditorialMotion amount={65} className={s.ritualImage}><Image src="/images/ritual.png" alt="ภาพประกอบช่างกำลังทาเจลสีชมพูอ่อนบนเล็บ" fill sizes="(min-width: 900px) 50vw, 100vw" className={s.cover} /></EditorialMotion><span className={s.ritualStamp}>GOOD NAILS.<br /><em>Good mood.</em></span></div>
           <div className={s.ritualCopy}><span className={s.eyebrow}>04 — THE NAIL TIME RITUAL</span><h2 className={s.sectionTitle}>Slow down.<br /><em>We’ll take care.</em></h2><p>วางเรื่องวุ่น ๆ ไว้สักพัก<br />แล้วให้เราดูแลรายละเอียดที่เหลือ</p>{[['01', 'Your style', 'คุยเรื่องสี ลาย และรูปทรงที่เข้ากับคุณ'], ['02', 'Our care', 'เตรียมหน้าเล็บและดูแลผิวรอบเล็บอย่างใส่ใจ'], ['03', 'A little art', 'ลงสีและเก็บรายละเอียด ให้ทุกมุมสวยในแบบคุณ']].map(([n, title, detail]) => <div key={n} className={s.ritualStep}><span>{n}</span><div><h3>{title}</h3><p>{detail}</p></div><Plus size={17} strokeWidth={1} /></div>)}</div>
         </section>
 
@@ -61,7 +73,7 @@ export function EditorialHome({ services }: { services: Service[] }) {
             <span>06 &nbsp; — &nbsp; SEE YOU AT THE STUDIO</span>
             <h2 id="visit-title">Your next<br /><em>happy place.</em></h2>
             <div className={s.visitActions}>
-              <Link href="/booking">จองคิว <ArrowUpRight size={18} /></Link>
+              <BookingLink>จองคิว <ArrowUpRight size={18} /></BookingLink>
               <a href="#visit">ดูแผนที่ <ArrowUpRight size={16} /></a>
             </div>
           </div>
@@ -99,6 +111,7 @@ export function EditorialHome({ services }: { services: Service[] }) {
           <a href="#top">กลับขึ้นด้านบน <ArrowUp size={15} /></a>
         </div>
       </footer>
+      </BookingChoice>
     </div>
   )
 }

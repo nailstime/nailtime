@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Menu, X } from 'lucide-react'
 import { HeaderBrand } from './Brand'
+import { BookingLink } from './BookingChoice'
 import { SHOP } from './data'
 
 const LINKS = [
@@ -57,12 +58,11 @@ export function SiteNav() {
           <a href={SHOP.tel} className="hidden min-h-11 items-center px-2 text-sm text-[var(--nt-ink-2)] hover:text-[var(--nt-ink)] lg:flex">
             {SHOP.phone}
           </a>
-          <Link
-            href="/booking"
+          <BookingLink
             className="inline-flex min-h-11 items-center gap-4 border border-[var(--nt-accent)] whitespace-nowrap px-2 min-[360px]:px-5 text-sm text-[var(--nt-accent)] transition-colors hover:bg-[var(--nt-accent)] hover:text-white"
           >
             จองคิว ↗
-          </Link>
+          </BookingLink>
           <button
             type="button"
             className="grid h-11 w-11 place-items-center rounded-full lg:hidden"

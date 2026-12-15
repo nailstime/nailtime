@@ -65,3 +65,12 @@
   .next button { gap:12px; padding:12px 15px; }
   .next { font-size:13px; }
 }
+
+.arrival { display:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .arrival { display:grid; place-items:center; pointer-events:none; position:fixed; inset:0; z-index:90; background:#fcf8f2; animation:arrive .72s ease both; }
+  @keyframes arrive { 0%,40% { opacity:1; } 100% { opacity:0; visibility:hidden; } }
+}
+.inspiration { display:flex; align-items:center; gap:12px; padding:12px 16px; border-left:2px solid var(--color-sand); margin-bottom:24px; background:#f3e8e5; font-size:14px; }
+.inspiration span { width:24px; height:24px; border-radius:50%; flex:none; }
+.inspiration small { display:block; margin-top:3px; color:#71565d; }

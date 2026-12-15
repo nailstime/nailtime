@@ -3,7 +3,8 @@
 
 .hero[data-motion=full] .stage { position:sticky; top:68px; height:calc(100svh - 68px); min-height:540px; }
 .topline { position:absolute; z-index:5; top:26px; left:5vw; right:5vw; display:flex; align-items:center; justify-content:space-between; font-size:9px; letter-spacing:1.7px; }
-.topline a { display:flex; gap:9px; align-items:center; min-height:44px; letter-spacing:.2px; }
+.topline>span { position:absolute; left:50%; transform:translateX(-50%); }
+.topline a { margin-left:auto; display:flex; gap:9px; align-items:center; min-height:44px; letter-spacing:.2px; }
 .visuals { display:none; }
 .hero[data-motion=full] .visuals { display:block; position:absolute; inset:0; pointer-events:none; }
 .shade { position:absolute; inset:0; background:linear-gradient(90deg,#faf8f5 0%,#faf8f5e6 24%,#faf8f580 42%,transparent 60%); opacity:var(--wash); }
@@ -54,7 +55,7 @@
 @media(max-width:760px), (max-aspect-ratio: 1/1) {
  .hero[data-motion=full] .stage { min-height:590px; }
  .topline { top:12px; left:24px; right:24px; font-size:7px; letter-spacing:1px; }
- .topline>span:nth-child(2) { display:none; }
+ .topline>span { display:none; }
  .panel,.hero[data-motion=full] .panel { padding:90px 26px 80px; justify-content:flex-start; }
  /* Phones: the footage is lifted to the top half and every chapter's copy sits low. */
  .hero[data-motion=full] .panel,.hero[data-motion=full] .panel.pause,.hero[data-motion=full] .panel.craft { justify-content:flex-end; padding:60px 26px 92px; transform-origin:left bottom; }
@@ -201,4 +202,14 @@
 @keyframes flash {
   0%,100% { transform:scale(0); }
   45% { opacity:1; transform:scale(1.15); }
+}
+
+@media (prefers-reduced-motion:no-preference) and (min-height:601px) {
+  .glint { position:absolute; left:var(--edge-x); top:var(--edge-y); opacity:var(--glint,0); }
+  .glint::before { content:""; position:absolute; width:clamp(24px,3.4vw,60px); aspect-ratio:1; background:radial-gradient(white,#fff4cf 48%,transparent 70%); clip-path:polygon(50% 0,54% 41%,62% 47%,100% 50%,62% 53%,54% 59%,50% 100%,46% 59%,38% 53%,0 50%,38% 47%,46% 41%); animation:bottleLight 6s 1s infinite both; }
+  @keyframes bottleLight { 0%,24%,100% { opacity:0; transform:translate(-50%,-50%) scale(.2); } 11% { opacity:1; transform:translate(-50%,-50%) scale(1); } }
+  .panel[aria-hidden=false] :is(h1,h2)>em,.panel[aria-hidden=false] .subtitle { display:inline-block; animation:lineIn .48s .06s ease-out both; }
+  .panel[aria-hidden=false] p { animation:lineIn .48s .14s ease-out both; }
+  .panel[aria-hidden=false] .brand { animation:lineIn .65s .23s ease-out both; }
+  @keyframes lineIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
 }
