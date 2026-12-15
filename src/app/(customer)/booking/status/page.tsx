@@ -48,14 +48,14 @@ export default function BookingStatusPage() {
   }
 
   return (
-    <div className="min-h-screen bg-cream flex flex-col items-center px-4 py-16">
+    <div className="min-h-screen bg-[var(--color-cream)] flex flex-col items-center px-4 py-16">
       <div className="w-full max-w-md">
-        <Link href="/" className="text-xs text-site-gray hover:text-sand transition-colors mb-8 inline-block">
+        <Link href="/" className="text-xs text-[var(--color-site-gray)] hover:text-[var(--color-sand)] transition-colors mb-8 inline-block">
           ← กลับหน้าหลัก
         </Link>
 
-        <h1 className="text-2xl font-bold text-site-dark mb-2">เช็คสถานะการจอง</h1>
-        <p className="text-sm text-site-gray mb-8">
+        <h1 className="text-2xl font-bold text-[var(--color-site-dark)] mb-2">เช็คสถานะการจอง</h1>
+        <p className="text-sm text-[var(--color-site-gray)] mb-8">
           กรอกเบอร์โทรศัพท์ หรือเลขที่การจอง (NT-XXXXXXXX-XXXX)
         </p>
 
@@ -65,12 +65,12 @@ export default function BookingStatusPage() {
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="0812345678 หรือ NT-20260508-1234"
-            className="flex-1 text-sm border border-sand/30 rounded-xl px-4 py-3 outline-none focus:border-sand bg-white"
+            className="flex-1 text-sm border border-[var(--color-sand)]/30 rounded-xl px-4 py-3 outline-none focus:border-[var(--color-sand)] bg-white"
           />
           <button
             type="submit"
             disabled={loading || !query.trim()}
-            className="px-5 py-3 bg-sand text-white text-sm font-medium rounded-xl hover:bg-sand-deep transition-colors disabled:opacity-40"
+            className="px-5 py-3 bg-[var(--color-sand)] text-white text-sm font-medium rounded-xl hover:bg-[var(--color-sand-deep)] transition-colors disabled:opacity-40"
           >
             {loading ? '...' : 'ค้นหา'}
           </button>
@@ -78,8 +78,8 @@ export default function BookingStatusPage() {
 
         {searched && bookings.length === 0 && (
           <div className="text-center py-12">
-            <p className="text-site-gray text-sm">ไม่พบข้อมูลการจอง</p>
-            <p className="text-site-gray/60 text-xs mt-1">กรุณาตรวจสอบเบอร์โทรหรือเลขที่การจองอีกครั้ง</p>
+            <p className="text-[var(--color-site-gray)] text-sm">ไม่พบข้อมูลการจอง</p>
+            <p className="text-[var(--color-site-gray)]/60 text-xs mt-1">กรุณาตรวจสอบเบอร์โทรหรือเลขที่การจองอีกครั้ง</p>
           </div>
         )}
 
@@ -90,21 +90,21 @@ export default function BookingStatusPage() {
                 weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
               })
               return (
-                <div key={b.booking_no} className="bg-white rounded-2xl border border-sand/20 shadow-sm p-5">
+                <div key={b.booking_no} className="bg-white rounded-2xl border border-[var(--color-sand)]/20 shadow-sm p-5">
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div>
-                      <p className="font-semibold text-site-dark">{b.guest_name}</p>
-                      <p className="text-xs font-mono text-site-gray/50 mt-0.5">{b.booking_no}</p>
+                      <p className="font-semibold text-[var(--color-site-dark)]">{b.guest_name}</p>
+                      <p className="text-xs font-mono text-[var(--color-site-gray)]/50 mt-0.5">{b.booking_no}</p>
                     </div>
                     <span className={`text-xs font-semibold px-3 py-1 rounded-full shrink-0 ${STATUS_COLOR[b.status]}`}>
                       {STATUS_LABEL[b.status]}
                     </span>
                   </div>
-                  <div className="space-y-1 text-sm text-site-gray">
+                  <div className="space-y-1 text-sm text-[var(--color-site-gray)]">
                     <p>💅 {b.services?.name}</p>
                     <p>📅 {date}</p>
                     <p>⏰ {fmt(b.start_time)} – {fmt(b.end_time)}</p>
-                    {b.note && <p className="text-xs text-site-gray/60 italic">📝 {b.note}</p>}
+                    {b.note && <p className="text-xs text-[var(--color-site-gray)]/60 italic">📝 {b.note}</p>}
                   </div>
                   {b.status === 'cancelled' && (
                     <p className="text-xs text-red-400 mt-3">
@@ -112,7 +112,7 @@ export default function BookingStatusPage() {
                     </p>
                   )}
                   {(b.status === 'pending' || b.status === 'confirmed') && (
-                    <p className="text-xs text-site-gray/50 mt-3">
+                    <p className="text-xs text-[var(--color-site-gray)]/50 mt-3">
                       หากต้องการยกเลิกกรุณาโทรแจ้งร้าน
                     </p>
                   )}

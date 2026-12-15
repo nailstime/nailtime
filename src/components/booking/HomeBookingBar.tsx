@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { CalendarDays, Check, ChevronDown, Clock, Scissors } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronDown } from 'lucide-react'
 
 type Service = {
   id: string
@@ -42,12 +42,22 @@ function formatTime(time: string) {
   return time.slice(0, 5)
 }
 
-function formatDate(date: string) {
+function formatDate(date: string, showWeekday = true) {
   return new Date(date + 'T00:00:00').toLocaleDateString('th-TH', {
-    weekday: 'short',
+    weekday: showWeekday ? 'short' : undefined,
     day: 'numeric',
     month: 'short',
   })
+}
+
+function StepNumber({ step, current }: { step: number; current: number }) {
+  const tone = step === current ? 'bg-[#762d43] text-white border-[#762d43]'
+    : step < current ? 'bg-[#f4e6e6] text-[#762d43] border-transparent' : 'border-[#c9b6b5] text-[#795f66]'
+  return (
+    <span className={`grid size-9 shrink-0 place-items-center rounded-full border text-sm font-medium tabular-nums transition-colors ${tone}`}>
+      <span className="sr-only">ขั้นตอนที่ </span>0{step}
+    </span>
+  )
 }
 
 export function HomeBookingBar() {
@@ -71,6 +81,7 @@ export function HomeBookingBar() {
   const [loadingSlots, setLoadingSlots] = useState(false)
   const [mounted, setMounted] = useState(false)
 
+  const currentStep = !selectedServiceIds.length ? 1 : !selectedDate ? 2 : !selectedSlot ? 3 : 4
   const selectedServices = services.filter(service => selectedServiceIds.includes(service.id))
   const totalDuration = selectedServices.reduce((total, service) => total + service.duration, 0)
   const selectedServiceLabel = selectedServices.length === 0
@@ -155,53 +166,29 @@ export function HomeBookingBar() {
     })
   }
 
-  if (!mounted) {
-    return (
-      <div className="relative z-30 bg-sand px-4 md:px-10">
-        <div className="max-w-6xl mx-auto grid grid-cols-1 gap-0 md:grid-cols-[1fr_1fr_1fr_auto] md:items-center md:min-h-[90px]">
-          {[
-            ['บริการ', 'เลือกบริการ'],
-            ['วันที่', 'เลือกวันที่'],
-            ['เวลา', 'เลือกเวลา'],
-          ].map(([label, value]) => (
-            <div key={label} className="border-b border-white/20 md:border-b-0 md:border-r md:border-white/30">
-              <div className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left md:px-6">
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="text-[10px] font-bold tracking-[0.15em] uppercase text-white/70">{label}</span>
-                  <span className="truncate text-sm font-medium text-white">{value}</span>
-                </span>
-              </div>
-            </div>
-          ))}
-          <div className="flex items-center px-4 pb-4 md:px-0 md:pb-0 md:pl-6">
-            <span className="inline-flex w-full items-center justify-center rounded-full bg-white px-8 py-3 text-xs font-medium tracking-widest text-sand-deep uppercase opacity-60 md:w-auto">
-              จองนัด
-            </span>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   return (
-    <div id="book" className="relative z-30 bg-sand px-4 md:px-10">
-      <div className="max-w-6xl mx-auto grid grid-cols-1 gap-0 md:grid-cols-[1fr_1fr_1fr_auto] md:items-center md:min-h-[90px]">
-        <div data-panel className="relative border-b border-white/20 md:border-b-0 md:border-r md:border-white/30">
+    <div id="book" className="relative z-30 border-y border-[#d8c9c4] py-3 text-[#40232c]">
+      <div className="grid grid-cols-1 md:grid-cols-[1.15fr_1fr_1fr_auto] md:items-center">
+        <div data-panel className="relative min-w-0 border-b border-[#e2d6d2] md:border-b-0 md:border-r">
           <button
             type="button"
+            aria-current={currentStep === 1 ? 'step' : undefined}
+            aria-expanded={openPanel === 'services'}
             onClick={e => togglePanel('services', e.currentTarget.closest('[data-panel]') as HTMLElement)}
-            className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left md:px-6"
+            className="flex w-full items-center gap-3 py-3 text-left enabled:cursor-pointer enabled:hover:bg-[#f9f4f1] disabled:text-[#79666b] md:px-3 lg:px-6"
           >
+            <StepNumber step={1} current={currentStep} />
             <span className="flex min-w-0 flex-col gap-1">
-              <span className="text-[10px] font-bold tracking-[0.15em] uppercase text-white/70">บริการ</span>
-              <span className="truncate text-sm font-medium text-white">{selectedServiceLabel}</span>
-              {totalDuration > 0 && <span className="text-[11px] text-white/70">{totalDuration} นาที</span>}
+              <span className="text-xs text-[#765360]">{currentStep > 1 ? 'เลือกแล้ว' : currentStep === 1 ? 'เริ่มที่นี่' : 'ขั้นตอนที่ 1'}</span>
+              <span className="truncate text-base font-medium">{selectedServiceLabel}</span>
+              {totalDuration > 0 && <span className="text-[11px] text-[#75666b]">{totalDuration} นาที</span>}
             </span>
-            <ChevronDown size={17} className={`shrink-0 text-white/80 transition-transform duration-200 ${openPanel === 'services' ? 'rotate-180' : ''}`} />
+            <ChevronDown size={17} className={`ml-auto shrink-0 text-[#86596a] transition-transform duration-200 ${openPanel === 'services' ? 'rotate-180' : ''}`} />
           </button>
 
           {openPanel === 'services' && (
             <div className={`absolute left-0 right-0 ${dropDir === 'up' ? 'bottom-full mb-2' : 'top-full mt-2'} z-40 max-h-[70svh] overflow-y-auto rounded-2xl border border-sand/20 bg-white p-2 shadow-xl md:left-4 md:right-4 md:max-h-80`}>
+              {services.length === 0 && <p className="p-3 text-sm">ยังไม่มีรายการบริการ <Link className="underline" href="/booking">ไปหน้าจองคิว</Link></p>}
               {services.map(service => {
                 const selected = selectedServiceIds.includes(service.id)
                 return (
@@ -221,33 +208,44 @@ export function HomeBookingBar() {
                   </button>
                 )
               })}
+              {selectedServiceIds.length > 0 && (
+                <button type="button" onClick={() => setOpenPanel('date')}
+                  className="sticky bottom-0 mt-2 w-full cursor-pointer rounded-xl bg-[#762d43] py-3 text-sm text-white">
+                  ถัดไป · เลือกวันที่
+                </button>
+              )}
             </div>
           )}
         </div>
 
-        <div data-panel className="relative border-b border-white/20 md:border-b-0 md:border-r md:border-white/30">
+        <div data-panel className="relative min-w-0 border-b border-[#e2d6d2] md:border-b-0 md:border-r">
           <button
             type="button"
+            disabled={currentStep < 2}
+            aria-current={currentStep === 2 ? 'step' : undefined}
+            aria-expanded={openPanel === 'date'}
             onClick={e => togglePanel('date', e.currentTarget.closest('[data-panel]') as HTMLElement)}
-            className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left md:px-6"
+            className="flex w-full items-center gap-3 py-3 text-left enabled:cursor-pointer enabled:hover:bg-[#f9f4f1] disabled:text-[#79666b] md:px-3 lg:px-6"
           >
+            <StepNumber step={2} current={currentStep} />
             <span className="flex min-w-0 flex-col gap-1">
-              <span className="text-[10px] font-bold tracking-[0.15em] uppercase text-white/70">วันที่</span>
-              <span className="truncate text-sm font-medium text-white">{selectedDate ? formatDate(selectedDate) : 'เลือกวันที่'}</span>
+              <span className="text-xs text-[#765360]">{currentStep > 2 ? 'เลือกแล้ว' : currentStep === 2 ? 'ขั้นตอนถัดไป' : 'วันที่'}</span>
+              <span className="truncate text-base font-medium">{selectedDate ? formatDate(selectedDate, false) : 'เลือกวันที่'}</span>
             </span>
-            <CalendarDays size={17} className="shrink-0 text-white/80" />
           </button>
 
           {openPanel === 'date' && (
-            <div className={`absolute left-0 right-0 ${dropDir === 'up' ? 'bottom-full mb-2' : 'top-full mt-2'} z-40 grid max-h-[70svh] grid-cols-2 gap-2 overflow-y-auto rounded-2xl border border-sand/20 bg-white p-3 shadow-xl sm:grid-cols-3 md:left-4 md:right-4 md:max-h-80`}>
+            <div className={`absolute left-0 right-0 ${dropDir === 'up' ? 'bottom-full mb-2' : 'top-full mt-2'} z-40 grid max-h-[70svh] grid-cols-2 gap-2 overflow-y-auto rounded-2xl border border-sand/20 bg-white p-3 shadow-xl sm:grid-cols-3 md:grid-cols-2 xl:grid-cols-3 md:left-4 md:right-4 md:max-h-80`}>
               {dates.map(date => (
                 <button
                   type="button"
                   key={date}
                   onClick={() => {
                     setSelectedDate(date)
-                    setSelectedSlot(null)
-                    setSlots([])
+                    if (date !== selectedDate) {
+                      setSelectedSlot(null)
+                      setSlots([])
+                    }
                     setOpenPanel('time')
                   }}
                   className={`rounded-xl px-3 py-3 text-center text-sm transition-colors ${selectedDate === date ? 'bg-sand text-white' : 'bg-cream text-site-dark hover:bg-sand/10'}`}
@@ -263,16 +261,18 @@ export function HomeBookingBar() {
           <button
             type="button"
             disabled={selectedServiceIds.length === 0 || !selectedDate}
+            aria-current={currentStep === 3 ? 'step' : undefined}
+            aria-expanded={openPanel === 'time'}
             onClick={e => togglePanel('time', e.currentTarget.closest('[data-panel]') as HTMLElement)}
-            className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left disabled:opacity-55 md:px-6"
+            className="flex w-full items-center gap-3 py-3 text-left enabled:cursor-pointer enabled:hover:bg-[#f9f4f1] disabled:text-[#79666b] md:px-3 lg:px-6"
           >
+            <StepNumber step={3} current={currentStep} />
             <span className="flex min-w-0 flex-col gap-1">
-              <span className="text-[10px] font-bold tracking-[0.15em] uppercase text-white/70">เวลา</span>
-              <span className="truncate text-sm font-medium text-white">
+              <span className="text-xs text-[#765360]">{currentStep > 3 ? 'เลือกแล้ว' : currentStep === 3 ? 'ขั้นตอนถัดไป' : 'เวลา'}</span>
+              <span className="truncate text-base font-medium">
                 {selectedSlot ? `${formatTime(selectedSlot.start_time)} - ${formatTime(selectedSlot.end_time)}` : 'เลือกเวลา'}
               </span>
             </span>
-            <Clock size={17} className="shrink-0 text-white/80" />
           </button>
 
           {openPanel === 'time' && (
@@ -308,14 +308,15 @@ export function HomeBookingBar() {
           )}
         </div>
 
-        <div className="flex items-center px-4 pb-4 md:px-0 md:pb-0 md:pl-6">
+        <div className="flex items-center pt-3 md:pt-0 md:pl-6">
           <Link
+            data-book-cta
             href={bookingHref}
             aria-disabled={!selectedSlot}
-            className={`inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-8 py-3 text-xs font-medium tracking-widest text-sand-deep uppercase transition-all md:w-auto ${selectedSlot ? 'hover:bg-cream hover:scale-105 active:scale-95' : 'pointer-events-none opacity-60'}`}
+            tabIndex={selectedSlot ? 0 : -1}
+            className="inline-flex min-h-14 w-full items-center justify-center gap-6 bg-[#762d43] px-8 text-sm font-medium text-white hover:bg-[#602136] aria-disabled:pointer-events-none aria-disabled:bg-[#80676e]"
           >
-            <Scissors size={14} />
-            จองนัด
+            จองคิว <ArrowUpRight size={18} aria-hidden="true" />
           </Link>
         </div>
       </div>

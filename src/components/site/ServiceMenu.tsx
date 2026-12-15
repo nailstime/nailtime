@@ -43,13 +43,13 @@ export function ServiceMenu({ services }: { services: Service[] }) {
             <button
               type="button"
               onClick={() => book(s.id)}
-              className="group grid w-full grid-cols-[2.25rem_1fr_auto] items-start gap-x-3 py-5 text-left transition-colors hover:bg-white/60 sm:grid-cols-[3rem_1fr_auto] sm:px-3"
+              className="group grid w-full grid-cols-[2.25rem_1fr_auto] items-start gap-x-3 py-3 text-left transition-colors hover:bg-white/60 sm:grid-cols-[3rem_1fr_auto] sm:px-3"
               aria-label={`จอง ${s.name}${s.price !== null ? ` ราคา ${s.price.toLocaleString()} บาท` : ''} ใช้เวลา ${s.duration} นาที`}
             >
               <span className="pt-1 text-xs tabular-nums text-[var(--nt-accent)]">{String(i + 1).padStart(2, '0')}</span>
               <span className="min-w-0">
                 <span className="flex items-baseline gap-3">
-                  <span className="text-lg font-medium text-[var(--nt-ink)] sm:text-xl">{s.name}</span>
+                  <span className="text-lg font-medium text-[var(--nt-ink)] sm:text-lg">{s.name}</span>
                   <span className={styles.dotLeader} aria-hidden="true" />
                 </span>
                 <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--nt-ink-2)]">
@@ -60,7 +60,7 @@ export function ServiceMenu({ services }: { services: Service[] }) {
                 </span>
               </span>
               <span className="flex items-center gap-3 pt-0.5">
-                <span className="text-lg font-semibold tabular-nums text-[var(--nt-ink)] sm:text-xl">
+                <span className="text-lg font-semibold tabular-nums text-[var(--nt-ink)] sm:text-lg">
                   {s.price !== null ? `฿${s.price.toLocaleString()}` : 'สอบถาม'}
                 </span>
                 <span className="grid h-9 w-9 place-items-center rounded-full border border-[#2a2017]/15 transition-all duration-300 group-hover:border-[var(--nt-ink)] group-hover:bg-[var(--nt-ink)] group-hover:text-white">

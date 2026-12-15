@@ -1,10 +1,9 @@
+import { StudioBrand } from './Brand'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowDown, ArrowUpRight, MoveUpRight, Plus } from 'lucide-react'
+import { ArrowUpRight, ArrowUp, Plus } from 'lucide-react'
 import { SiteNav } from './SiteNav'
 import { StoryHero } from './StoryHero'
-import { GelStudio } from './studio/GelStudio'
-import { Parallax } from './Parallax'
 import { WorksGallery } from './WorksGallery'
 import { ServiceMenu } from './ServiceMenu'
 import { HomeBookingBar } from '../booking/HomeBookingBar'
@@ -24,25 +23,18 @@ export function EditorialHome({ services }: { services: Service[] }) {
       <SiteNav />
       <a className={s.skip} href="#main-content">ข้ามไปเนื้อหาหลัก</a>
       <main id="main-content" tabIndex={-1}>
-        <StoryHero />
+        <StoryHero>
 
-        <section id="story" className={s.intro}>
-          <div className={s.sectionLabel}><span>01 — THE PHILOSOPHY</span><span>私たちの想い</span></div>
-          <div className={s.introGrid}>
-            <Parallax amount={35} className={s.introPhoto}><Image src="/images/portfolio/1.webp" alt="รายละเอียดลายผีเสื้อและหัวใจบนเล็บลูกค้าของ Nail Time" fill sizes="(min-width: 900px) 20vw, 36vw" className={s.cover} /><span>MADE WITH A LITTLE LOVE.</span></Parallax>
-            <div><h2 className={`${s.statement} ${s.storyStatement}`}>FROM A SMALL<br />NAIL STUDIO,<br /><em>TO A PLACE MADE<br />FOR YOUR TIME.</em></h2><div className={s.introText}><span className={s.smallFlower} aria-hidden="true">✳</span><p>จากสตูดิโอเล็บเล็ก ๆ สู่พื้นที่สำหรับเวลาของคุณ<br />เราเชื่อว่าการทำเล็บคือเวลาที่คุณได้กลับมาดูแลตัวเอง เลือกสีที่ชอบ ลายที่ใช่ แล้วออกไปใช้วันของคุณด้วยความรู้สึกดี</p></div></div>
+        <section data-booking className={s.booking} aria-labelledby="reserve-title">
+          <div className={s.bookingHeading}>
+            <h2 id="reserve-title">จองช่วงเวลาดี ๆ <em>ให้ตัวเอง</em></h2>
+            <a href="#register">ครั้งแรกที่ Nail Time? ลงทะเบียนรับส่วนลด 50 บาท <ArrowUpRight size={16} /></a>
           </div>
+          <HomeBookingBar />
         </section>
+        </StoryHero>
 
-        <section id="studio" className={s.studioChapter} aria-labelledby="studio-title">
-          <div className={s.studioSticky}>
-            <div className={s.sectionLabel}><span>02 — THE COLOR PLAYGROUND</span><span>SCROLL. ROTATE. MAKE IT YOURS.</span></div>
-            <div className={s.studioGrid}>
-              <div className={s.studioCopy}><span className={s.eyebrow}>YOUR MOOD, IN COLOR</span><h2 id="studio-title" className={s.sectionTitle}>Find your<br /><em>kind of color.</em></h2><p>วันนี้คุณเป็นสีอะไร?<br />ลองเลือกสีและผิวสัมผัสบนเล็บ 3 มิติ<br />แล้วเก็บไอเดียที่ชอบมาคุยกับช่าง</p><a href="#menu" className={s.textLink}>ค้นหาบริการที่ใช่ <ArrowUpRight size={17} /></a><span className={s.studioNote}><ArrowDown size={15} /> เลื่อนเพื่อดูรายละเอียด · ลากเพื่อหมุน</span></div>
-              <div className={s.studioCanvas}><GelStudio /></div>
-            </div>
-          </div>
-        </section>
+        <section id="register" className={s.offer}><span className={s.smallFlower} aria-hidden="true">✳</span><div><span className={s.eyebrow}>A LITTLE HELLO, FROM US</span><h2>ครั้งแรกของคุณ <em>พิเศษเสมอ</em></h2><p>รับส่วนลด 50 บาทสำหรับการทำเล็บครั้งแรก<br />ลงทะเบียน แล้วเพิ่มเพื่อน LINE เพื่อรับสิทธิ์</p></div><div className={s.offerForm}><LineCouponForm /></div></section>
 
         <section id="works" className={s.works}>
           <div className={s.sectionLabel}><span>03 — SELECTED WORK</span><span>HANDCRAFTED, NEVER THE SAME.</span></div>
@@ -59,18 +51,54 @@ export function EditorialHome({ services }: { services: Service[] }) {
         <section id="menu" className={s.menu}>
           <div className={s.sectionLabel}><span>05 — THE TREATMENT MENU</span><span>A MOMENT WELL SPENT.</span></div>
           <div className={s.menuGrid}><div><h2 className={s.sectionTitle}>A little care.<br /><em>A lovely change.</em></h2><p>เลือกบริการที่ต้องการ แล้วเลือกวันและเวลา<br />ราคาขึ้นอยู่กับความยาวเล็บและรายละเอียดลาย</p><a className={s.textLink} href={SHOP.line} target="_blank" rel="noopener noreferrer">ปรึกษาลายที่ชอบทาง LINE <ArrowUpRight size={17} /></a></div><ServiceMenu services={services} /></div>
-          <div className={s.booking}><span className={s.eyebrow}>MAKE SOME TIME FOR YOURSELF</span><HomeBookingBar /></div>
         </section>
 
-        <section className={s.offer}><span className={s.smallFlower} aria-hidden="true">✳</span><div><span className={s.eyebrow}>A LITTLE HELLO, FROM US</span><h2>ครั้งแรกของคุณ <em>พิเศษเสมอ</em></h2><p>รับส่วนลด 50 บาทสำหรับการทำเล็บครั้งแรก<br />ลงทะเบียน แล้วเพิ่มเพื่อน LINE เพื่อรับสิทธิ์</p></div><div className={s.offerForm}><LineCouponForm /></div></section>
-
-        <section id="visit" className={s.visit}>
-          <div className={s.sectionLabel}><span>06 — SEE YOU AT THE STUDIO</span><span>ดอนหัวฬอ, ชลบุรี</span></div>
-          <div className={s.visitHeadline}><h2>Your next<br /><em>happy place.</em></h2><Link href="/booking" className={s.visitBook} aria-label="จองคิวออนไลน์"><MoveUpRight strokeWidth={1} /><span>BOOK YOUR VISIT</span></Link></div>
-          <div className={s.visitDetails}><div><span>FIND US</span><p>ตรงข้ามที่ทำการเทศบาลดอนหัวฬอ<br />เมืองชลบุรี, ชลบุรี</p><a href={SHOP.maps} target="_blank" rel="noopener noreferrer">เปิดแผนที่ <ArrowUpRight size={15} /></a></div><div><span>YOUR TIME</span><p>เปิดทุกวัน<br />09:00 — 19:00 น.</p><a href={SHOP.tel}>{SHOP.phone} <ArrowUpRight size={15} /></a></div><div><span>SAY HELLO</span><a href={SHOP.line} target="_blank" rel="noopener noreferrer">LINE <ArrowUpRight size={15} /></a><a href={SHOP.instagram} target="_blank" rel="noopener noreferrer">Instagram <ArrowUpRight size={15} /></a><a href={SHOP.facebook} target="_blank" rel="noopener noreferrer">Facebook <ArrowUpRight size={15} /></a></div></div>
+        <section className={s.visit} aria-labelledby="visit-title">
+          <div className={s.visitArt} aria-hidden="true">
+            <Image src="/hero/ivory.webp" alt="" fill sizes="(max-width: 760px) 100vw, 65vw" />
+          </div>
+          <div className={s.visitHeadline}>
+            <span>06 &nbsp; — &nbsp; SEE YOU AT THE STUDIO</span>
+            <h2 id="visit-title">Your next<br /><em>happy place.</em></h2>
+            <div className={s.visitActions}>
+              <Link href="/booking">จองคิว <ArrowUpRight size={18} /></Link>
+              <a href="#visit">ดูแผนที่ <ArrowUpRight size={16} /></a>
+            </div>
+          </div>
+        </section>
+        <section id="visit" className={s.location} aria-labelledby="location-title">
+          <iframe
+            src={SHOP.mapEmbed}
+            title="แผนที่ Nail Time & Spa ดอนหัวฬอ ชลบุรี"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+          />
+          <div className={s.visitDetails}>
+            <span>CONTACT OUR SALON</span>
+            <h2 id="location-title">ติดต่อร้านของเรา</h2>
+            <a className={s.phone} href={SHOP.tel}>{SHOP.phone} <ArrowUpRight size={20} /></a>
+            <p>ตรงข้ามที่ทำการเทศบาลดอนหัวฬอ<br />อำเภอเมืองชลบุรี จังหวัดชลบุรี</p>
+            <p>เปิดทุกวัน &nbsp; <strong>{SHOP.hours} น.</strong></p>
+            <a className={s.mapLink} href={SHOP.maps} target="_blank" rel="noopener noreferrer">
+              เปิดใน Google Maps <ArrowUpRight size={16} />
+            </a>
+            <div className={s.social}>
+              {[['LINE', SHOP.line], ['Instagram', SHOP.instagram], ['Facebook', SHOP.facebook]].map(([name, href]) => (
+                <a key={name} href={href} target="_blank" rel="noopener noreferrer">{name} <ArrowUpRight size={14} /></a>
+              ))}
+            </div>
+          </div>
         </section>
       </main>
-      <footer className={s.footer}><div className={s.wordmark}>nail time<span>®</span></div><div className={s.footerBottom}><span>© {new Date().getFullYear()} NAIL TIME & SPA</span><span>MADE FOR YOUR LITTLE MOMENTS.</span><Link href="/booking/status">เช็กสถานะการจอง <ArrowUpRight size={14} /></Link></div></footer>
+      <footer className={s.footer}>
+        <div className={s.wordmark}><StudioBrand /></div>
+        <div className={s.footerBottom}>
+          <span>© {new Date().getFullYear()} NAIL TIME & SPA</span>
+          <Link href="/booking/status">เช็กสถานะการจอง <ArrowUpRight size={15} /></Link>
+          <a href="#top">กลับขึ้นด้านบน <ArrowUp size={15} /></a>
+        </div>
+      </footer>
     </div>
   )
 }

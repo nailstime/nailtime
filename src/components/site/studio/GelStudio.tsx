@@ -1,99 +1,36 @@
 'use client'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import Image from 'next/image'
-import Link from 'next/link'
-import { ArrowRight, Hand } from 'lucide-react'
+
+import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { ArrowRight } from 'lucide-react'
 import { FINISH_OPTIONS, SHADES } from '../data'
-import type { Finish, NailScene } from './NailScene'
+import { paintPolish } from './paintPolish'
 import styles from '../site.module.css'
+import s from '../story.module.css'
 
 type Shade = (typeof SHADES)[number]
+type Finish = (typeof FINISH_OPTIONS)[number]['id']
+type Selection = { shade: Shade; finish: Finish }
 
-/** WCAG relative luminance of a #rrggbb colour. */
-const luminance = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
-// Pale polishes (Milk Beige, Sakura, Matcha, Blue Mist) wash out on lavender, so they get the plum backdrop.
-const wantsDarkBackdrop = (hex: string) => luminance(hex) > 0.4
-
-/**
- * The try-on studio. The 3D scene (and three.js) loads only after the page is
- * interactive; until then, or if WebGL is unavailable, the salon's own product
- * photo stands in.
- */
-export function GelStudio() {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const sceneRef = useRef<NailScene | null>(null)
-  const [shade, setShade] = useState<Shade>(SHADES[2])
-  const [finish, setFinish] = useState<Finish>('gloss')
-  const [status, setStatus] = useState<'loading' | 'ready' | 'fallback'>('loading')
-  const initial = useRef({ shade, finish })
-  const dark = wantsDarkBackdrop(shade.hex)
-
+export function HandPreview({ shade, finish }: Selection) {
+  const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    let cancelled = false
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const chapter = document.getElementById('studio')
-    let scrollFrame = 0
-    const syncScroll = () => {
-      cancelAnimationFrame(scrollFrame)
-      scrollFrame = requestAnimationFrame(() => {
-        if (!chapter || reducedMotion || window.innerWidth < 761) {
-          sceneRef.current?.setScrollProgress(0)
-          return
-        }
-        const rect = chapter.getBoundingClientRect()
-        sceneRef.current?.setScrollProgress((68 - rect.top) / Math.max(1, rect.height - window.innerHeight))
-      })
+    const ctx = ref.current?.getContext('2d')
+    if (!ctx) return
+    const photo = new Image()
+    photo.onload = () => {
+      ctx.drawImage(photo, 0, 0, 1920, 1080)
+      if (shade.id !== 'sakura' || finish !== 'gloss') paintPolish(ctx, photo, shade.hex, finish)
     }
-    window.addEventListener('scroll', syncScroll, { passive: true })
-    window.addEventListener('resize', syncScroll)
-    const start = () =>
-      import('./NailScene')
-        .then(({ NailScene }) => {
-          if (cancelled) return
-          sceneRef.current = new NailScene(canvas, {
-            color: initial.current.shade.hex,
-            finish: initial.current.finish,
-            reducedMotion,
-            darkBackdrop: wantsDarkBackdrop(initial.current.shade.hex),
-          })
-          syncScroll()
-          setStatus('ready')
-        })
-        .catch(() => !cancelled && setStatus('fallback'))
-    // Let the LCP text and photo paint first.
-    const hasIdle = typeof window.requestIdleCallback === 'function'
-    const idle = hasIdle ? window.requestIdleCallback(start, { timeout: 1200 }) : setTimeout(start, 300)
-    return () => {
-      cancelled = true
-      cancelAnimationFrame(scrollFrame)
-      window.removeEventListener('scroll', syncScroll)
-      window.removeEventListener('resize', syncScroll)
-      if (hasIdle) window.cancelIdleCallback(idle as number)
-      else clearTimeout(idle)
-      sceneRef.current?.dispose()
-      sceneRef.current = null
-    }
-  }, [])
+    photo.src = '/hero/desktop/0193.webp'
+    return () => { photo.onload = null }
+  }, [shade, finish])
+  return <canvas className={s.hand} width={1920} height={1080} ref={ref} />
+}
 
-  const pickShade = (s: Shade) => {
-    initial.current.shade = s
-    setShade(s)
-    sceneRef.current?.setColor(s.hex)
-    sceneRef.current?.setDarkBackdrop(wantsDarkBackdrop(s.hex))
-  }
-  const pickFinish = (f: Finish) => {
-    initial.current.finish = f
-    setFinish(f)
-    sceneRef.current?.setFinish(f)
-  }
+export function GelStudio({shade, finish, pickShade, pickFinish}: Selection & {
+  pickShade: (shade: Shade) => void
+  pickFinish: (finish: Finish) => void
+}) {
   const finishLabel = FINISH_OPTIONS.find((f) => f.id === finish)!
   const radioKeys = (event: KeyboardEvent<HTMLButtonElement>, index: number, length: number, pick: (index: number) => void) => {
     const direction = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0
@@ -105,46 +42,7 @@ export function GelStudio() {
   }
 
   return (
-    <div className={`${styles.studio} relative flex h-full flex-col`}>
-      <div className="relative mb-4 min-h-[260px] flex-1 overflow-hidden bg-[radial-gradient(ellipse_at_50%_40%,#e4dbe2_0%,#ccc0cb_100%)] sm:min-h-[300px]">
-        {/* Gradients can't transition, so the plum backdrop fades in as its own layer. */}
-        <div
-          aria-hidden="true"
-          className={`absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,#4a2c40_0%,#24141f_100%)] transition-opacity duration-[400ms] ease-out ${dark ? 'opacity-100' : 'opacity-0'}`}
-        />
-        {/* Photo stand-in: visible while loading and as the no-WebGL fallback. */}
-        <div
-          className={`absolute inset-0 overflow-hidden rounded-[28px] transition-opacity duration-700 ${status === 'ready' ? 'opacity-0' : 'opacity-100'}`}
-          aria-hidden={status === 'ready'}
-        >
-          <Image
-            src="/images/hero.webp"
-            alt="เล็บเจลโทนนู้ดบนจานเซรามิก"
-            fill
-            priority
-            fetchPriority="high"
-            sizes="(min-width: 1024px) 55vw, 100vw"
-            className="object-cover object-[78%_50%]"
-          />
-        </div>
-        <canvas
-          ref={canvasRef}
-          className={`absolute inset-0 h-full w-full touch-pan-y transition-opacity duration-1000 ${status === 'ready' ? 'opacity-100' : 'opacity-0'}`}
-          aria-hidden={status !== 'ready'}
-          style={{ cursor: 'grab' }}
-          role="img"
-          aria-label={`ตัวอย่างเล็บเจล 3 มิติ สี ${shade.th} แบบ${finishLabel.th}`}
-        />
-        {status === 'ready' && (
-          <p className={`pointer-events-none absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] backdrop-blur-sm transition-colors duration-[400ms] ${dark ? 'bg-black/35 text-white/90' : 'bg-white/70 text-[var(--nt-ink-2)]'}`}>
-            <Hand size={14} aria-hidden="true" /> ลากเพื่อหมุน<span className="hidden sm:inline"> · ชี้ที่เล็บเพื่อดูใกล้ๆ</span>
-          </p>
-        )}
-      </div>
-
-      {/* Controls */}
-      <div className="relative z-10 mx-auto w-full max-w-[560px] border border-[var(--nt-ink)]/15 bg-white/90 p-4 backdrop-blur-md sm:p-5">
-        {status === 'fallback' && <p role="status" className="mb-3 text-xs text-[var(--nt-ink-2)]">อุปกรณ์นี้แสดงภาพตัวอย่างแทน 3D คุณยังเลือกดูชื่อสีได้</p>}
+      <div className={s.palette}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--nt-accent)]">Gel Studio · ลองสีก่อนจอง</p>
           <p className="text-right text-sm text-[var(--nt-ink-2)]" aria-live="polite">
@@ -152,7 +50,7 @@ export function GelStudio() {
           </p>
         </div>
 
-        <div role="radiogroup" aria-label="เลือกสีเล็บ" className="mt-3 flex flex-wrap gap-x-1 gap-y-1 sm:justify-between">
+        <div data-shades role="radiogroup" aria-label="เลือกสีเล็บ" className="mt-3 grid grid-cols-8 justify-items-center">
           {SHADES.map((s, index) => (
             <button
               key={s.id}
@@ -164,7 +62,7 @@ export function GelStudio() {
               aria-label={`${s.name} (${s.th})`}
               title={s.th}
               onClick={() => pickShade(s)}
-              className={`${styles.swatchButton} grid h-11 w-11 place-items-center rounded-full`}
+              className={`${styles.swatchButton} grid h-11 w-full place-items-center rounded-full`}
             >
               <span className={`${styles.swatch} ${shade.id === s.id ? styles.swatchOn : ''}`} style={{ background: s.hex }} />
             </button>
@@ -193,15 +91,14 @@ export function GelStudio() {
             สีบนจอเป็นโทนตัวอย่าง ช่างผสมให้ตรงโทนได้ที่ร้าน
             <br className="hidden sm:block" /> แจ้งชื่อสี <strong className="text-[var(--nt-ink)]">{shade.name}</strong> ตอนมาทำได้เลย
           </p>
-          <Link
-            href="/booking"
+          <a
+            href="#reserve"
             className="group inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--nt-accent)] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#7d4253]"
           >
             เลือกวันจองคิว
             <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" aria-hidden="true" />
-          </Link>
+          </a>
         </div>
       </div>
-    </div>
   )
 }

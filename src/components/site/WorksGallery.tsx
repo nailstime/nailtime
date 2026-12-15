@@ -1,7 +1,8 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
+import { useSiteReducedMotion } from './EditorialMotion'
+import { motion, useScroll, useTransform } from 'framer-motion'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { WORKS } from './data'
 
@@ -17,12 +18,12 @@ const LAYOUT = [
 
 export function WorksGallery() {
   const ref = useRef<HTMLDivElement>(null)
-  const reduce = useReducedMotion()
+  const reduce = useSiteReducedMotion()
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
   const drift = [
-    useTransform(scrollYProgress, [0, 1], [40, -40]),
-    useTransform(scrollYProgress, [0, 1], [110, -60]),
-    useTransform(scrollYProgress, [0, 1], [20, -90]),
+    useTransform(scrollYProgress, [0, 1], [20, -20]),
+    useTransform(scrollYProgress, [0, 1], [50, -25]),
+    useTransform(scrollYProgress, [0, 1], [10, -34]),
   ]
   const [active, setActive] = useState<number | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)

@@ -1,11 +1,12 @@
 'use client'
 import Link from 'next/link'
+import { HeaderBrand } from '../site/Brand'
 import { useState } from 'react'
 import { Menu, X } from 'lucide-react'
 
 const navLinks = [
   { href: '/#services', label: 'บริการ' },
-  { href: '/#story', label: 'เกี่ยวกับ' },
+  { href: '/#studio', label: 'ลองสีเล็บ' },
   { href: '/#products', label: 'ผลงาน' },
   { href: '/#contact', label: 'ติดต่อ' },
 ]
@@ -18,10 +19,7 @@ export function Header() {
       <div className="max-w-6xl mx-auto flex h-[68px] items-center gap-6 px-4 sm:px-6">
         <Link href="/" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           className="shrink-0 flex flex-col leading-none gap-0.5">
-          <span className="font-serif text-xl font-semibold tracking-tight text-site-dark">
-            Nail Time <span className="font-light text-sand">&amp; Spa</span>
-          </span>
-          <span className="text-[10px] tracking-[0.22em] text-sand-dark font-light">ネイルタイム</span>
+          <HeaderBrand />
         </Link>
 
         <nav className="hidden md:flex gap-7 flex-1 ml-2">

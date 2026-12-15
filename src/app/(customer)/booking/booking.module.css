@@ -1,0 +1,67 @@
+.theme {
+  --color-cream:#fcf9f6;
+  --color-site-dark:#40232c;
+  --color-site-gray:#76646b;
+  --color-sand:#762d43;
+  --color-sand-dark:#602136;
+  --color-sand-deep:#50202f;
+  --line:#e5d8d5;
+  min-height:100svh;
+  font-family:var(--font-nt-body),sans-serif;
+  color:var(--color-site-dark);
+  background:var(--color-cream);
+}
+.theme button:enabled { cursor:pointer; }
+.theme :is(a,button):focus-visible { outline:2px solid var(--color-sand); outline-offset:3px; }
+.header,.caption,.service,.price,.next,.next button,.header a,.steps,.steps li,.steps button {
+  display:flex; align-items:center; justify-content:space-between;
+}
+.header { background:white; height:68px; padding:0 max(5vw,(100vw - 1220px)/2); border-bottom:1px solid var(--line); }
+.header a:last-child { color:var(--color-sand); gap:8px; font-size:14px; }
+.layout { display:grid; grid-template-columns:42fr 58fr; align-items:start; gap:6vw; max-width:1220px; width:90%; margin:auto; padding:clamp(32px,5vw,76px) 0; }
+.intro { position:sticky; top:40px; }
+.cover { position:relative; aspect-ratio:1.48; border-radius:0 84px 0 0; overflow:hidden; }
+.cover img { object-fit:cover; object-position:65% center; }
+.cover h1 { position:absolute; top:31%; left:7%; font:400 clamp(34px,3.7vw,54px)/1.04 var(--font-fraunces),serif; letter-spacing:-.06em; }
+.cover em { color:var(--color-sand); font-weight:300; }
+.caption { padding:17px 0; border-bottom:1px solid var(--line); font-size:12px; }
+.caption span:first-child { font:500 10px var(--font-montserrat); letter-spacing:.2em; }
+.summary { margin-top:28px; line-height:1.9; font-size:15px; color:var(--color-site-gray); }
+.summary p:first-child,.form h2 { font:500 clamp(24px,2vw,32px)/1.4 var(--font-thai-soft),serif; color:var(--color-site-dark); margin-bottom:8px; }
+.form { min-width:0; }
+.steps { margin-bottom:38px; }
+.steps li:not(:last-child) { flex:1; }
+.steps li:not(:last-child)::after { content:""; flex:1; height:1px; background:var(--line); margin:0 14px; }
+.steps button { gap:9px; font-size:14px; color:var(--color-site-gray); }
+.steps span { display:grid; place-items:center; border-radius:50%; width:34px; height:34px; border:1px solid #ceb8bc; font-size:13px; }
+.steps [aria-current] button { color:var(--color-sand); font-weight:600; }
+.steps [aria-current] span { background:var(--color-sand); border-color:transparent; color:white; }
+.steps button:enabled span { background:#f3e4e5; border-color:transparent; color:var(--color-sand); }
+.hint { font-size:14px; color:var(--color-site-gray); margin-bottom:20px; }
+.services { border-top:1px solid var(--line); }
+.service { width:100%; padding:15px 12px; text-align:left; gap:14px; border-bottom:1px solid var(--line); transition:background .2s; }
+.service:hover { background:#f8f0ed; }
+.service[aria-pressed=true] { background:#f3e4e5; box-shadow:inset 3px 0 var(--color-sand); }
+.price { flex-shrink:0; gap:24px; color:var(--color-sand); font:500 16px var(--font-montserrat),sans-serif; }
+.next { background:var(--color-cream); padding:16px 0 max(16px,env(safe-area-inset-bottom)); position:sticky; bottom:0; border-top:1px solid var(--line); font-size:14px; }
+.next button { gap:32px; padding:14px 24px; color:white; background:var(--color-sand); }
+.next button:disabled { background:#856a72; }
+.form :is(input,textarea) { font-size:16px; }
+@media(max-width:899px) {
+  .layout { display:block; max-width:640px; padding:20px 0 32px; }
+  .intro { position:static; }
+  .cover { aspect-ratio:auto; height:clamp(112px,34vw,174px); border-radius:0 42px 0 0; background:#f5ebe2; }
+  .cover img { width:auto !important; left:auto !important; mask-image:linear-gradient(90deg,transparent,black 40%); }
+  .cover h1 { top:21%; font-size:clamp(32px,8vw,46px); }
+  .summary,.caption { display:none; }
+  .steps { margin:22px 0 26px; }
+}
+@media(max-width:580px) {
+  .header a:last-child { font-size:12px; gap:2px; }
+  .steps button { flex-direction:column; gap:5px; font-size:13px; }
+  .steps li:not(:last-child)::after { margin:-24px 8px 0; }
+  .price { font-size:14px; gap:12px; }
+  .service { padding:14px 8px; }
+  .next button { gap:12px; padding:12px 15px; }
+  .next { font-size:13px; }
+}

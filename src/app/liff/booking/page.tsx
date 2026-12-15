@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
 declare global {
-  interface Window { liff: any }
+  interface Window { liff: typeof import('@line/liff').default }
 }
 
 type Service = { id: string; name: string; duration: number; price: number | null }
@@ -29,7 +29,7 @@ function getDates(days = 21) {
 
 export default function LiffBookingPage() {
   const [liffReady, setLiffReady] = useState(false)
-  const [liffError, setLiffError] = useState('')
+  const [liffError, setLiffError] = useState(process.env.NEXT_PUBLIC_BOOKING_LIFF_ID ? '' : 'LIFF ID not configured')
   const [lineProfile, setLineProfile] = useState<{ displayName: string; userId: string; pictureUrl?: string } | null>(null)
   const [step, setStep] = useState(0)
   const [services, setServices] = useState<Service[]>([])
@@ -44,25 +44,48 @@ export default function LiffBookingPage() {
 
   useEffect(() => {
     const liffId = process.env.NEXT_PUBLIC_BOOKING_LIFF_ID
-    if (!liffId) { setLiffError('LIFF ID not configured'); return }
+    if (!liffId) return
 
+    let cancelled = false
+    const timeout = setTimeout(() => {
+      if (!cancelled) {
+        cancelled = true
+        setLiffError('เชื่อมต่อ LINE นานกว่าปกติ กรุณาลองใหม่')
+      }
+    }, 15000)
     const script = document.createElement('script')
+    script.async = true
     script.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js'
     script.onload = async () => {
       try {
         await window.liff.init({ liffId })
+        if (cancelled) return
         if (!window.liff.isLoggedIn()) {
           window.liff.login({ redirectUri: window.location.href })
           return
         }
         const profile = await window.liff.getProfile()
+        if (cancelled) return
+        clearTimeout(timeout)
         setLineProfile(profile)
         setLiffReady(true)
-      } catch (e: any) {
-        setLiffError(e.message ?? 'LIFF init failed')
+      } catch (e: unknown) {
+        if (cancelled) return
+        clearTimeout(timeout)
+        setLiffError(e instanceof Error ? e.message : 'LIFF init failed')
       }
     }
+    script.onerror = () => {
+      if (cancelled) return
+      clearTimeout(timeout)
+      setLiffError('โหลด LINE ไม่สำเร็จ กรุณาลองใหม่')
+    }
     document.head.appendChild(script)
+    return () => {
+      cancelled = true
+      clearTimeout(timeout)
+      script.remove()
+    }
   }, [])
 
   useEffect(() => {
@@ -89,6 +112,7 @@ export default function LiffBookingPage() {
   }, [step, selectedDate, fetchSlots])
 
   async function handleBook() {
+    if (!liffReady || !lineProfile || !selectedService || !selectedSlot || loading) return
     setLoading(true)
     const res = await fetch('/api/bookings', {
       method: 'POST',
@@ -103,28 +127,6 @@ export default function LiffBookingPage() {
     const data = await res.json()
     setLoading(false)
     if (res.ok) { setBookingNo(data.booking_no); setStep(4) }
-  }
-
-  if (liffError) {
-    return (
-      <div className="min-h-screen bg-cream flex items-center justify-center px-6 text-center">
-        <div>
-          <p className="text-site-gray text-sm">{liffError}</p>
-          <p className="text-xs text-site-gray mt-2">กรุณาเปิดผ่าน LINE</p>
-        </div>
-      </div>
-    )
-  }
-
-  if (!liffReady) {
-    return (
-      <div className="min-h-screen bg-cream flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-10 h-10 border-2 border-sand border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-site-gray text-sm">กำลังเชื่อมต่อ LINE...</p>
-        </div>
-      </div>
-    )
   }
 
   if (step === 4) {
@@ -156,7 +158,7 @@ export default function LiffBookingPage() {
           <img src={lineProfile.pictureUrl} alt="" className="w-8 h-8 rounded-full object-cover" />
         )}
         <div>
-          <p className="text-xs opacity-80">สวัสดี {lineProfile?.displayName}</p>
+          <p className="text-xs opacity-80">{lineProfile ? `สวัสดี ${lineProfile.displayName}` : 'ยินดีต้อนรับ'}</p>
           <p className="text-sm font-bold">Nail Time &amp; Spa — จองนัด</p>
         </div>
       </div>
@@ -169,6 +171,18 @@ export default function LiffBookingPage() {
       </div>
 
       <div className="max-w-sm mx-auto px-5 py-6">
+        {!liffReady && (
+          <div role="status" className="mb-4 rounded-xl bg-white border border-sand/20 p-3 text-sm text-site-gray">
+            {liffError ? (
+              <>
+                <p>{liffError}</p>
+                <button onClick={() => window.location.reload()} className="mt-2 underline">ลองเชื่อมต่อใหม่</button>
+              </>
+            ) : (
+              <p>กำลังเชื่อมต่อ LINE... เลือกบริการและวันเวลารอได้เลย</p>
+            )}
+          </div>
+        )}
         {/* Step 0: Service */}
         {step === 0 && (
           <div>
@@ -255,9 +269,9 @@ export default function LiffBookingPage() {
                 <div className="flex justify-between border-t border-sand/10 pt-3"><span className="text-site-gray">ราคา</span><span className="font-bold text-sand">{selectedService.price.toLocaleString()} ฿</span></div>
               )}
             </div>
-            <button onClick={handleBook} disabled={loading}
+            <button onClick={handleBook} disabled={loading || !liffReady}
               className="w-full rounded-full bg-[#06C755] text-white font-medium py-3.5 hover:bg-[#05b04c] transition-colors disabled:opacity-50">
-              {loading ? 'กำลังจอง...' : 'ยืนยันการจอง'}
+              {loading ? 'กำลังจอง...' : !liffReady ? 'รอเชื่อมต่อ LINE ก่อนยืนยัน' : 'ยืนยันการจอง'}
             </button>
           </div>
         )}
