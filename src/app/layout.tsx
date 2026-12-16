@@ -1,3 +1,4 @@
+import { defaultShareImage } from '@/lib/shareImage'
 import type { Metadata, Viewport } from 'next'
 import { Montserrat, Fraunces, Kanit, Noto_Serif_Thai } from 'next/font/google'
 import Script from 'next/script'
@@ -56,7 +57,7 @@ export const metadata: Metadata = {
     siteName: 'Nail Time & Spa',
     images: [
       {
-        url: '/images/og_image.jpg',
+        url: defaultShareImage,
         width: 1200,
         height: 630,
         alt: 'Nail Time & Spa ネイルタイム — ร้านทำเล็บเจลดอนหัวฬอ ชลบุรี',
@@ -67,7 +68,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Nail Time & Spa ネイルタイム — ดอนหัวฬอ ชลบุรี',
     description: 'ร้านทำเล็บเจล เพ้นท์เล็บ ต่อเล็บ สไตล์ญี่ปุ่น-เกาหลี ดอนหัวฬอ ชลบุรี',
-    images: ['/images/og_image.jpg'],
+    images: [defaultShareImage],
   },
 }
 

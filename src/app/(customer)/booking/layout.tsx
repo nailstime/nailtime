@@ -1,3 +1,4 @@
+import { shareImage } from '@/lib/shareImage'
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { anuphan } from '@/components/site/fonts'
@@ -23,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
     } | null
     const title = seo?.title || fallbackTitle
     const description = seo?.description || fallbackDesc
-    const image = seo?.og_image || '/images/og_image.jpg'
+    const image = shareImage(seo?.og_image)
     return {
       title,
       description,

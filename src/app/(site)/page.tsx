@@ -1,3 +1,4 @@
+import { defaultShareImage, shareImage } from '@/lib/shareImage'
 import { createClient } from '@/lib/supabase/server'
 import type { Metadata } from 'next'
 import { EditorialHome } from '@/components/site/EditorialHome'
@@ -14,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
     const seo = data as { title: string; description: string; keywords: string; og_title: string; og_description: string; og_image: string } | null
     const title = seo?.title || FALLBACK_TITLE
     const description = seo?.description || FALLBACK_DESC
-    const image = seo?.og_image || '/images/og_image.jpg'
+    const image = shareImage(seo?.og_image)
     return {
       title,
       description,
@@ -66,7 +67,7 @@ export default async function HomePage() {
         alternateName: ['Nail Time & Spa', 'ネイルタイム', 'ร้านทำเล็บ Nail Time ดอนหัวฬอ'],
         description: FALLBACK_DESC,
         url: SHOP.url,
-        image: `${SHOP.url}/images/og_image.jpg`,
+        image: `${SHOP.url}${defaultShareImage}`,
         telephone: SHOP.telephoneE164,
         priceRange: '฿฿',
         currenciesAccepted: 'THB',
