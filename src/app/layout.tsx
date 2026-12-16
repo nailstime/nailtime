@@ -34,15 +34,18 @@ const notoSerifThai = Noto_Serif_Thai({
 
 export const metadata: Metadata = {
   title: 'Nail Time & Spa ネイルタイム — ดอนหัวฬอ ชลบุรี',
-  description: 'ร้านทำเล็บเจล เพ้นท์เล็บ ต่อเล็บ สไตล์ญี่ปุ่น ดอนหัวฬอ ชลบุรี',
-  keywords: 'ร้านทำเล็บ,เล็บเจล,ดอนหัวฬอ,ชลบุรี,nail salon',
+  description: 'ร้านทำเล็บเจล เพ้นท์เล็บ ต่อเล็บ สปามือเท้า สไตล์ญี่ปุ่น-เกาหลี ตรงข้ามเทศบาลดอนหัวฬอ ใกล้อมตะซิตี้ ชลบุรี จองคิวออนไลน์ได้ทุกวัน 09:00–19:00 น.',
+  keywords: 'ร้านทำเล็บ,ร้านทำเล็บดอนหัวฬอ,ร้านทำเล็บชลบุรี,ร้านทำเล็บอมตะนคร,เล็บเจล,เพ้นท์เล็บ,ต่อเล็บเจล,สปามือเท้า,nail salon chonburi',
   verification: {
     google: 'eLHJHsUt8feWNa30v3bYDIPgRPAqfepLHTQVRGB7PpI',
   },
   metadataBase: new URL('https://nailtimebytt.com'),
+  alternates: {
+    canonical: '/',
+  },
   openGraph: {
-    title: 'Nail Time & Spa ネイルタイム',
-    description: 'ร้านทำเล็บเจล เพ้นท์เล็บ ต่อเล็บ สไตล์ญี่ปุ่น ดอนหัวฬอ ชลบุรี',
+    title: 'Nail Time & Spa ネイルタイム — ดอนหัวฬอ ชลบุรี',
+    description: 'ร้านทำเล็บเจล เพ้นท์เล็บ ต่อเล็บ สปามือเท้า สไตล์ญี่ปุ่น-เกาหลี ตรงข้ามเทศบาลดอนหัวฬอ ใกล้อมตะซิตี้ ชลบุรี',
     locale: 'th_TH',
     type: 'website',
     url: 'https://nailtimebytt.com',
@@ -52,15 +55,15 @@ export const metadata: Metadata = {
         url: '/images/og_image.jpg',
         width: 1200,
         height: 630,
-        alt: 'Nail Time & Spa ネイルタイム — ดอนหัวฬอ ชลบุรี',
+        alt: 'Nail Time & Spa ネイルタイム — ร้านทำเล็บเจลดอนหัวฬอ ชลบุรี',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Nail Time & Spa ネイルタイム',
-    description: 'ร้านทำเล็บเจล เพ้นท์เล็บ ต่อเล็บ สไตล์ญี่ปุ่น',
-    images: ['/og.jpg'],
+    title: 'Nail Time & Spa ネイルタイム — ดอนหัวฬอ ชลบุรี',
+    description: 'ร้านทำเล็บเจล เพ้นท์เล็บ ต่อเล็บ สไตล์ญี่ปุ่น-เกาหลี ดอนหัวฬอ ชลบุรี',
+    images: ['/images/og_image.jpg'],
   },
 }
 

@@ -1,24 +1,46 @@
 import { createClient } from '@/lib/supabase/server'
 import type { Metadata } from 'next'
 import { EditorialHome } from '@/components/site/EditorialHome'
+import { FAQS, SHOP } from '@/components/site/data'
+
+const FALLBACK_TITLE = 'Nail Time & Spa ネイルタイム — ร้านทำเล็บเจล ดอนหัวฬอ ชลบุรี'
+const FALLBACK_DESC = 'ร้านทำเล็บเจล เพ้นท์เล็บ ต่อเล็บ สปามือเท้า สไตล์ญี่ปุ่น-เกาหลี ตรงข้ามเทศบาลดอนหัวฬอ ใกล้อมตะซิตี้ ชลบุรี จองคิวออนไลน์ได้ทุกวัน 09:00–19:00 น.'
+
 export async function generateMetadata(): Promise<Metadata> {
   try {
     const supabase = await createClient()
     const { data } = await supabase
       .from('seo_settings').select('*').eq('page_key', 'home').single()
     const seo = data as { title: string; description: string; keywords: string; og_title: string; og_description: string; og_image: string } | null
+    const title = seo?.title || FALLBACK_TITLE
+    const description = seo?.description || FALLBACK_DESC
+    const image = seo?.og_image || '/images/og_image.jpg'
     return {
-      title: seo?.title ?? 'Nail Time & Spa ネイルタイム — ดอนหัวฬอ ชลบุรี',
-      description: seo?.description ?? 'ร้านทำเล็บเจล เพ้นท์เล็บ ต่อเล็บ สไตล์ญี่ปุ่น ดอนหัวฬอ ชลบุรี',
-      keywords: seo?.keywords ?? 'ร้านทำเล็บ,เล็บเจล,ดอนหัวฬอ,ชลบุรี',
+      title,
+      description,
+      keywords: seo?.keywords || 'ร้านทำเล็บ,ร้านทำเล็บดอนหัวฬอ,ร้านทำเล็บชลบุรี,ร้านทำเล็บอมตะนคร,เล็บเจล,เพ้นท์เล็บ,ต่อเล็บเจล',
+      alternates: {
+        canonical: '/',
+      },
       openGraph: {
-        title: seo?.og_title ?? seo?.title ?? 'Nail Time & Spa ネイルタイム',
-        description: seo?.og_description ?? seo?.description ?? undefined,
-        images: seo?.og_image ? [seo.og_image] : ['/images/og_image.jpg'],
+        title: seo?.og_title || title,
+        description: seo?.og_description || description,
+        url: SHOP.url,
+        images: [image],
+      },
+      twitter: {
+        card: 'summary_large_image',
+        title: seo?.og_title || title,
+        description: seo?.og_description || description,
+        images: [image],
       },
     }
   } catch {
-    return { title: 'Nail Time & Spa ネイルタイム — ดอนหัวฬอ ชลบุรี' }
+    return {
+      title: FALLBACK_TITLE,
+      description: FALLBACK_DESC,
+      alternates: { canonical: '/' },
+    }
   }
 }
 
@@ -30,15 +52,112 @@ export default async function HomePage() {
   const services = (data ?? []) as {
     id: string; name: string; description: string | null; duration: number; price: number | null; is_bookable: boolean
   }[]
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'NailSalon',
+        '@id': `${SHOP.url}/#nailsalon`,
+        name: SHOP.name,
+        alternateName: ['Nail Time & Spa', 'ネイルタイム', 'ร้านทำเล็บ Nail Time ดอนหัวฬอ'],
+        description: FALLBACK_DESC,
+        url: SHOP.url,
+        image: `${SHOP.url}/images/og_image.jpg`,
+        telephone: SHOP.telephoneE164,
+        priceRange: '฿฿',
+        currenciesAccepted: 'THB',
+        paymentAccepted: 'Cash, PromptPay',
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: 'ตรงข้ามที่ทำการเทศบาลดอนหัวฬอ ตำบลดอนหัวฬอ',
+          addressLocality: 'อำเภอเมืองชลบุรี',
+          addressRegion: 'ชลบุรี',
+          postalCode: '20000',
+          addressCountry: 'TH',
+        },
+        geo: {
+          '@type': 'GeoCoordinates',
+          latitude: SHOP.geo.latitude,
+          longitude: SHOP.geo.longitude,
+        },
+        hasMap: SHOP.maps,
+        areaServed: [
+          { '@type': 'Place', name: 'ดอนหัวฬอ' },
+          { '@type': 'Place', name: 'นิคมอุตสาหกรรมอมตะซิตี้ ชลบุรี' },
+          { '@type': 'City', name: 'เมืองชลบุรี' },
+          { '@type': 'AdministrativeArea', name: 'ชลบุรี' },
+        ],
+        openingHoursSpecification: {
+          '@type': 'OpeningHoursSpecification',
+          dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+          opens: '09:00',
+          closes: '19:00',
+        },
+        sameAs: [SHOP.facebook, SHOP.instagram, SHOP.line, SHOP.maps],
+        potentialAction: {
+          '@type': 'ReserveAction',
+          target: {
+            '@type': 'EntryPoint',
+            urlTemplate: `${SHOP.url}/booking`,
+            actionPlatform: [
+              'http://schema.org/DesktopWebPlatform',
+              'http://schema.org/MobileWebPlatform',
+            ],
+          },
+          result: {
+            '@type': 'Reservation',
+            name: 'จองคิวทำเล็บ Nail Time & Spa',
+          },
+        },
+        ...(services.length > 0
+          ? {
+              hasOfferCatalog: {
+                '@type': 'OfferCatalog',
+                name: 'บริการทำเล็บและสปา Nail Time & Spa',
+                itemListElement: services.map((service) => ({
+                  '@type': 'Offer',
+                  ...(service.price !== null
+                    ? {
+                        price: service.price,
+                        priceCurrency: 'THB',
+                      }
+                    : {}),
+                  itemOffered: {
+                    '@type': 'Service',
+                    name: service.name,
+                    ...(service.description ? { description: service.description } : {}),
+                  },
+                })),
+              },
+            }
+          : {}),
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${SHOP.url}/#website`,
+        url: SHOP.url,
+        name: SHOP.name,
+        inLanguage: 'th-TH',
+        publisher: { '@id': `${SHOP.url}/#nailsalon` },
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${SHOP.url}/#faq`,
+        mainEntity: FAQS.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.a,
+          },
+        })),
+      },
+    ],
+  }
+
   return <>
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
-      '@context': 'https://schema.org', '@type': 'NailSalon', name: 'Nail Time & Spa',
-      url: 'https://nailtimebytt.com', telephone: '+660647451946',
-      image: 'https://nailtimebytt.com/images/og_image.jpg',
-      address: { '@type': 'PostalAddress', streetAddress: 'ตรงข้ามที่ทำการเทศบาล ดอนหัวฬอ',
-        addressLocality: 'เมืองชลบุรี', addressRegion: 'ชลบุรี', postalCode: '20000', addressCountry: 'TH' },
-      openingHours: 'Mo-Su 09:00-19:00', priceRange: '฿฿'
-    }) }} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
     <EditorialHome services={services} />
   </>
 }

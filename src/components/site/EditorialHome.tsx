@@ -11,7 +11,7 @@ import { WorksGallery } from './WorksGallery'
 import { ServiceMenu } from './ServiceMenu'
 import { HomeBookingBar } from '../booking/HomeBookingBar'
 import { LineCouponForm } from '../sections/LineCouponForm'
-import { SHOP } from './data'
+import { FAQS, SHOP } from './data'
 import { anuphan, shippori } from './fonts'
 import { EditorialMotion, ScrollProgress } from './EditorialMotion'
 import base from './site.module.css'
@@ -79,12 +79,33 @@ export function EditorialHome({ services }: { services: Service[] }) {
 
         <CustomerReviews />
 
+        <section id="faq" className={s.faq} aria-labelledby="faq-title">
+          <div className={s.sectionLabel}><span>07 — FREQUENTLY ASKED</span><span>NAIL TIME &amp; SPA · ดอนหัวฬอ ชลบุรี</span></div>
+          <div className={s.faqGrid}>
+            <div className={s.faqIntro}>
+              <h2 id="faq-title" className={s.sectionTitle}>คำถามที่<br /><em>พบบ่อย</em></h2>
+              <p>ข้อมูลทำเล เวลาเปิด-ปิด การจองคิว และการดูแลเล็บของร้าน Nail Time &amp; Spa ตรงข้ามเทศบาลดอนหัวฬอ ใกล้อมตะซิตี้ ชลบุรี</p>
+            </div>
+            <div className={s.faqList}>
+              {FAQS.map((item) => (
+                <details key={item.q} className={s.faqItem}>
+                  <summary>
+                    <span>{item.q}</span>
+                    <Plus size={17} strokeWidth={1.25} aria-hidden="true" />
+                  </summary>
+                  <p>{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section className={s.visit} aria-labelledby="visit-title">
           <div className={s.visitArt} aria-hidden="true">
             <Image src="/hero/ivory.webp" alt="" fill sizes="(max-width: 760px) 100vw, 65vw" />
           </div>
           <div className={s.visitHeadline}>
-            <span>07 &nbsp; — &nbsp; SEE YOU AT THE STUDIO</span>
+            <span>08 &nbsp; — &nbsp; SEE YOU AT THE STUDIO</span>
             <h2 id="visit-title">Your next<br /><em>happy place.</em></h2>
             <div className={s.visitActions}>
               <BookingLink>จองคิว <ArrowUpRight size={18} /></BookingLink>
@@ -104,7 +125,7 @@ export function EditorialHome({ services }: { services: Service[] }) {
             <span>CONTACT OUR SALON</span>
             <h2 id="location-title">ติดต่อร้านของเรา</h2>
             <a className={s.phone} href={SHOP.tel}>{SHOP.phone} <ArrowUpRight size={20} /></a>
-            <p>ตรงข้ามที่ทำการเทศบาลดอนหัวฬอ<br />อำเภอเมืองชลบุรี จังหวัดชลบุรี</p>
+            <p>ตรงข้ามที่ทำการเทศบาลดอนหัวฬอ (ใกล้อมตะซิตี้ ชลบุรี)<br />อำเภอเมืองชลบุรี จังหวัดชลบุรี</p>
             <p>เปิดทุกวัน &nbsp; <strong>{SHOP.hours} น.</strong></p>
             <a className={s.mapLink} href={SHOP.maps} target="_blank" rel="noopener noreferrer">
               เปิดใน Google Maps <ArrowUpRight size={16} />

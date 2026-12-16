@@ -87,7 +87,7 @@ export default function SeoClient({ settings: initial }: { settings: SeoPage[] }
         <h2 className="text-xs font-semibold uppercase tracking-widest text-site-gray mb-4">ตัวอย่างใน Google</h2>
         <div className="border border-gray-200 rounded-xl p-4 max-w-xl">
           <p className="text-blue-600 text-sm font-medium truncate">{page.title || 'ชื่อหน้า'}</p>
-          <p className="text-green-700 text-xs mt-0.5">nailtime.vercel.app/{page.key === 'home' ? '' : page.key}</p>
+          <p className="text-green-700 text-xs mt-0.5">nailtimebytt.com/{page.key === 'home' ? '' : page.key}</p>
           <p className="text-gray-600 text-xs mt-1 line-clamp-2">{page.description || 'คำอธิบายหน้า...'}</p>
         </div>
       </div>

@@ -36,7 +36,7 @@ export function WorksGallery() {
             transition={{ duration: .65, delay: (i % 2) * .1 }}
             aria-label={'ดูผลงาน ' + COLLECTIONS[i]}
           >
-            <Image src={src} alt={COLLECTIONS[i]} fill sizes={i === 0 ? '55vw' : '35vw'} />
+            <Image src={src} alt={`ผลงานทำเล็บเจลลาย ${COLLECTIONS[i]} — Nail Time & Spa ดอนหัวฬอ ชลบุรี`} fill sizes={i === 0 ? '55vw' : '35vw'} />
             <span><small>0{i+1}</small> {COLLECTIONS[i]}</span>
           </motion.button>
         ))}
@@ -56,7 +56,7 @@ export function WorksGallery() {
         {active !== null && (
           <div className="relative">
             <div className="relative aspect-[4/5] max-h-[63svh] w-full overflow-hidden rounded-2xl">
-              <Image src={WORKS[active]} alt={`ผลงานเล็บเจลชิ้นที่ ${active + 1}`} fill sizes="720px" className="object-contain" />
+              <Image src={WORKS[active]} alt={`ผลงานทำเล็บเจลลาย ${COLLECTIONS[active]} — Nail Time & Spa ดอนหัวฬอ ชลบุรี`} fill sizes="720px" className="object-contain" />
             </div>
             <div className={s.lookCaption}>
               <span>{COLLECTIONS[active]}</span>
