@@ -1,5 +1,6 @@
 'use client'
-import { useState, useEffect, useRef } from 'react'
+import { Search } from 'lucide-react'
+import { useState, useEffect } from 'react'
 
 type Slot = {
   id: string
@@ -35,11 +36,11 @@ const STATUS_LABEL: Record<string, string> = {
 }
 
 const CELL_BG: Record<string, string> = {
-  pending: 'bg-amber-300 hover:bg-amber-400',
-  confirmed: 'bg-green-300 hover:bg-green-400',
+  pending: 'bg-[#f6d08b] hover:bg-amber-400',
+  confirmed: 'bg-[#9edab9] hover:bg-green-400',
   completed: 'bg-stone-600 hover:bg-stone-700',
-  cancelled: 'bg-red-100 hover:bg-red-200',
-  empty: 'bg-sand/20 hover:bg-sand/40',
+  cancelled: 'bg-[#f4c2cb] hover:bg-red-200',
+  empty: 'bg-[#f3e6e3] hover:bg-[#dfbdc5]',
   past: 'bg-stone-100',
   blocked: 'bg-stone-100',
 }
@@ -52,10 +53,10 @@ const CELL_TEXT: Record<string, string> = {
 }
 
 const LEGEND_BG: Record<string, string> = {
-  pending: 'bg-amber-300',
-  confirmed: 'bg-green-300',
+  pending: 'bg-[#f6d08b]',
+  confirmed: 'bg-[#9edab9]',
   completed: 'bg-stone-600',
-  cancelled: 'bg-red-100',
+  cancelled: 'bg-[#f4c2cb]',
 }
 
 function fmt(t?: string | null) { return t?.slice(0, 5) ?? '' }
@@ -140,7 +141,7 @@ export default function BookingsClient({
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<Booking[]>([])
   const [searching, setSearching] = useState(false)
-  const searchRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [searchFailed, setSearchFailed] = useState(false)
 
   async function fetchWeek(start: string) {
     setLoadingWeek(true)
@@ -162,17 +163,34 @@ export default function BookingsClient({
     setSearchResults(prev => prev.map(patch))
   }
 
+  function changeSearch(value: string) {
+    setSearchQuery(value)
+    setSearchResults([])
+    setSearchFailed(false)
+    setSearching(value.trim().length >= 2)
+  }
+
   useEffect(() => {
     const q = searchQuery.trim()
-    if (q.length < 2) { setSearchResults([]); return }
-    if (searchRef.current) clearTimeout(searchRef.current)
-    setSearching(true)
-    searchRef.current = setTimeout(async () => {
-      const res = await fetch(`/api/admin/bookings?q=${encodeURIComponent(q)}`)
-      if (res.ok) setSearchResults(await res.json())
-      setSearching(false)
+    if (q.length < 2) return
+    const controller = new AbortController()
+    const { signal } = controller
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/admin/bookings?q=${encodeURIComponent(q)}`, { signal })
+        if (!res.ok) throw new Error()
+        const data = await res.json()
+        if (!signal.aborted) setSearchResults(data)
+      } catch {
+        if (!signal.aborted) setSearchFailed(true)
+      } finally {
+        if (!signal.aborted) setSearching(false)
+      }
     }, 300)
-    return () => { if (searchRef.current) clearTimeout(searchRef.current) }
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
   }, [searchQuery])
 
   function isPast(slotDate: string, startTime: string) {
@@ -336,7 +354,7 @@ export default function BookingsClient({
 
       if (blockedSlots.has(slot.id)) {
         return [<td key={time} className="border border-sand/10 p-0.5">
-          <div className={`h-7 w-full rounded ${CELL_BG.blocked}`} />
+          <div className={`h-8 w-full rounded ${CELL_BG.blocked}`} />
         </td>]
       }
 
@@ -367,7 +385,7 @@ export default function BookingsClient({
 
       if (past && active.length === 0) {
         return [<td key={time} className="border border-sand/10 p-0.5">
-          <div className={`h-7 w-full rounded ${CELL_BG.past}`} />
+          <div className={`h-8 w-full rounded ${CELL_BG.past}`} />
         </td>]
       }
 
@@ -376,7 +394,7 @@ export default function BookingsClient({
           <td key={time} colSpan={span} className="border border-sand/10 p-0.5">
             <button
               onClick={() => setDetailCell({ slot, bookings: bs })}
-              className={`h-7 w-full rounded flex items-center gap-1 px-1.5 transition-colors overflow-hidden
+              className={`h-8 w-full rounded flex items-center gap-1 px-1.5 transition-colors overflow-hidden
                 ${status ? CELL_BG[status] : CELL_BG.empty}`}>
               {activeCount > 0 && firstName && (
                 <span className={`text-[10px] truncate leading-none flex-1 text-left font-medium ${status ? CELL_TEXT[status] : 'text-gray-700/80'}`}>
@@ -395,12 +413,16 @@ export default function BookingsClient({
 
       return [<td key={time} className="border border-sand/10 p-0.5">
         <button
+          aria-label={`เพิ่มการจอง ${date} ${fmt(time)}`}
           onClick={() => { setCreateSlot(slot); setForm({ ...EMPTY_FORM, serviceId: services[0]?.id ?? '' }) }}
-          className={`h-7 w-full rounded transition-colors ${CELL_BG.empty}`}
+          className={`h-8 w-full rounded transition-colors ${CELL_BG.empty}`}
         />
       </td>]
     })
   }
+
+  const weekLabel = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })
+    .formatRange(new Date(startDate + 'T00:00:00'), new Date(shiftDate(startDate, 6) + 'T00:00:00'))
 
   const modalCell = detailCell
     ? { ...detailCell, bookings: bookingsBySlot[detailCell.slot.id] ?? [] }
@@ -410,39 +432,42 @@ export default function BookingsClient({
     <div>
       {/* Header */}
       <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
-        <h1 className="text-2xl font-bold text-site-dark">ตารางการจอง</h1>
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-site-gray/40 text-sm">🔍</span>
+        <div>
+          <h1 className="text-2xl font-medium md:text-3xl">ตารางการจอง</h1>
+          <p aria-live="polite" className="mt-1 text-sm text-[#756469]">{weekLabel}</p>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap max-sm:w-full max-sm:[&>button]:flex-1">
+          <div className="relative max-sm:w-full">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#786167]" />
             <input
               type="text"
               value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              placeholder="เลขที่การจอง หรือ เบอร์โทร"
-              className="pl-8 pr-3 h-9 text-sm border border-sand/20 rounded-xl outline-none focus:border-sand bg-white w-56 transition-colors"
+              onChange={e => changeSearch(e.target.value)}
+              aria-label="ค้นหาการจอง" placeholder="เลขที่การจองหรือเบอร์โทร"
+              className="pl-9 pr-7 h-10 text-sm border border-[#e1d4d5] rounded-lg outline-none focus:border-sand bg-white w-60 max-sm:w-full transition-colors"
             />
             {searchQuery && (
-              <button onClick={() => { setSearchQuery(''); setSearchResults([]) }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-site-gray/40 hover:text-site-gray text-xs">✕</button>
+              <button aria-label="ล้างคำค้น" onClick={() => changeSearch('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#65545a]/40 hover:text-[#65545a] text-xs">✕</button>
             )}
           </div>
           <button
             onClick={() => fetchWeek(shiftDate(startDate, -7))}
             disabled={loadingWeek}
-            className="px-3 h-9 rounded-xl border border-sand/20 bg-white text-site-gray hover:border-sand transition-colors text-sm disabled:opacity-40">
+            className="px-2 sm:px-3 h-10 rounded-lg border border-[#e1d4d5] bg-white text-[#65545a] hover:border-sand transition-colors text-sm disabled:opacity-40">
             ‹ ก่อนหน้า
           </button>
           <button
             onClick={() => fetchWeek(thisWeekStart)}
             disabled={loadingWeek}
-            className={`px-3 h-9 rounded-xl border transition-colors text-sm disabled:opacity-40
-              ${startDate === thisWeekStart ? 'bg-sand text-white border-sand' : 'bg-white text-site-gray border-sand/20 hover:border-sand'}`}>
+            className={`px-2 sm:px-3 h-10 rounded-lg border transition-colors text-sm disabled:opacity-40
+              ${startDate === thisWeekStart ? 'bg-[#762d43] text-white border-[#762d43]' : 'bg-white text-[#65545a] border-[#e1d4d5] hover:border-sand'}`}>
             สัปดาห์นี้
           </button>
           <button
             onClick={() => fetchWeek(shiftDate(startDate, 7))}
             disabled={loadingWeek}
-            className="px-3 h-9 rounded-xl border border-sand/20 bg-white text-site-gray hover:border-sand transition-colors text-sm disabled:opacity-40">
+            className="px-2 sm:px-3 h-10 rounded-lg border border-[#e1d4d5] bg-white text-[#65545a] hover:border-sand transition-colors text-sm disabled:opacity-40">
             ถัดไป ›
           </button>
         </div>
@@ -453,10 +478,10 @@ export default function BookingsClient({
         <div className="mb-6 bg-white rounded-2xl border border-sand/20 shadow-sm overflow-hidden">
           <div className="px-4 py-2.5 border-b border-sand/10">
             <p className="text-xs font-medium text-site-gray">
-              {searching ? 'กำลังค้นหา...' : `พบ ${searchResults.length} รายการ (การจองที่ยังไม่ถึง)`}
+              {searchFailed ? 'ค้นหาไม่ได้ กรุณาลองอีกครั้ง' : searching ? 'กำลังค้นหา...' : `พบ ${searchResults.length} รายการ (การจองที่ยังไม่ถึง)`}
             </p>
           </div>
-          {!searching && searchResults.length === 0 ? (
+          {!searching && !searchFailed && searchResults.length === 0 ? (
             <p className="text-sm text-site-gray/50 text-center py-6">ไม่พบการจอง</p>
           ) : (
             <div className="divide-y divide-sand/10">
@@ -510,14 +535,14 @@ export default function BookingsClient({
         </div>
       ) : (
         <>
-          <div className={`overflow-x-auto rounded-2xl border border-sand/20 shadow-sm bg-white pb-3 transition-opacity ${loadingWeek ? 'opacity-50' : ''}`}>
-            <table className="border-collapse text-xs">
+          <div className={`overflow-x-auto rounded-xl border border-[#e6dcda] bg-white pb-1 transition-opacity ${loadingWeek ? 'opacity-50' : ''}`}>
+            <table className="w-full border-separate border-spacing-0 text-xs">
               <thead>
                 <tr>
-                  <th className="sticky left-0 z-10 bg-white border-b border-r border-sand/20 px-3 py-2 text-left font-medium text-site-gray min-w-[7rem]" />
+                  <th className="sticky left-0 z-10 bg-white border-b border-r border-sand/20 px-3 py-2 text-left font-medium text-site-gray min-w-[7rem]">วัน / เวลา</th>
                   {allTimes.map(time => (
                     <th key={time}
-                      className="border-b border-sand/10 px-0 py-2 font-mono text-site-gray/50 font-normal text-center whitespace-nowrap min-w-[2.5rem]">
+                      className={`border-b border-sand/10 py-3 font-mono text-center whitespace-nowrap min-w-[2.5rem] ${time.slice(3,5) === '00' ? 'text-[#752942] font-semibold bg-[#faf3f3]' : 'text-[#766970] font-normal'}`}>
                       {fmt(time)}
                     </th>
                   ))}
@@ -528,7 +553,7 @@ export default function BookingsClient({
                   <tr key={date} className={date === today ? 'bg-sand/5' : ''}>
                     <td
                       className={`sticky left-0 z-10 border-r border-sand/20 px-3 py-1.5 font-medium whitespace-nowrap text-xs cursor-pointer group select-none
-                        ${date === today ? 'bg-sand/10 text-sand-deep hover:bg-sand/20' : 'bg-white text-site-dark hover:bg-stone-50'}`}
+                        ${date === today ? 'bg-[#762d43] text-white hover:bg-[#602136]' : 'bg-white text-site-dark hover:bg-stone-50'}`}
                       onClick={() => tryCloseDay(date)}
                       title="คลิกเพื่อปิดทั้งวัน">
                       {shortDate(date, today)}
@@ -542,6 +567,7 @@ export default function BookingsClient({
           </div>
 
           <div className="flex items-center gap-4 mt-3 flex-wrap">
+            <div className="flex items-center gap-1.5 text-xs text-[#66545a]"><span className="size-3 rounded bg-[#f3e6e3]" />ว่าง</div>
             {Object.entries(STATUS_LABEL).map(([status, label]) => (
               <div key={status} className="flex items-center gap-1.5">
                 <div className={`w-3 h-3 rounded ${LEGEND_BG[status]}`} />

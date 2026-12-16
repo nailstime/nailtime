@@ -1,28 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 
-function StatCard({ label, value, href }: { label: string; value: number | string; href: string }) {
-  return (
-    <Link href={href} className="bg-white rounded-2xl p-6 shadow-sm border border-sand/20 hover:border-sand hover:shadow-md transition-all">
-      <p className="text-xs text-site-gray uppercase tracking-widest">{label}</p>
-      <p className="text-3xl font-bold text-site-dark mt-2">{value}</p>
-    </Link>
-  )
-}
-
-function MonthSlotCard({
-  label, value, sub, accent,
-}: {
-  label: string; value: number; sub: string; accent: string
-}) {
-  return (
-    <div className={`rounded-2xl p-5 border ${accent}`}>
-      <p className="text-xs font-medium uppercase tracking-widest opacity-60">{label}</p>
-      <p className="text-4xl font-bold mt-2">{value}</p>
-      <p className="text-xs opacity-50 mt-1">{sub}</p>
-    </div>
-  )
-}
+import { ArrowUpRight, CalendarDays, Clock3, Layers3 } from 'lucide-react'
 
 function getBangkokNow() {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -43,13 +22,13 @@ function toMins(t: string) {
 }
 
 const STATUS_COLOR: Record<string, string> = {
-  pending: 'bg-amber-100 text-amber-600',
-  confirmed: 'bg-green-100 text-green-600',
-  completed: 'bg-sand/20 text-sand-deep',
-  cancelled: 'bg-red-100 text-red-500',
+  pending: 'bg-[#fff0cf] text-[#814e0d]',
+  confirmed: 'bg-[#def0e6] text-[#245f46]',
+  completed: 'bg-stone-100 text-stone-700',
+  cancelled: 'bg-rose-50 text-rose-800',
 }
 const STATUS_TH: Record<string, string> = {
-  pending: 'รอยืนยัน', confirmed: 'ยืนยัน', completed: 'เสร็จ', cancelled: 'ยกเลิก',
+  pending: 'รอยืนยัน', confirmed: 'ยืนยันแล้ว', completed: 'เสร็จสิ้น', cancelled: 'ยกเลิก',
 }
 
 export default async function AdminDashboard() {
@@ -130,73 +109,78 @@ export default async function AdminDashboard() {
     }
   }
 
+  const stats = [
+    { label: 'คิววันนี้', value: todayBookings, icon: CalendarDays },
+    { label: 'รอยืนยัน', value: pendingBookings, icon: Clock3 },
+    { label: 'การจองทั้งหมด', value: totalBookings, icon: Layers3 },
+  ]
+  const summary = [
+    { label: 'นัดที่ผ่านมา', value: pastComplete, unit: 'นัด', color: 'bg-[#766674]' },
+    { label: 'ว่างที่ผ่านมา', value: pastEmpty, unit: 'ช่วง', color: 'bg-[#bd9275]' },
+    { label: 'จองล่วงหน้า', value: futureBooked, unit: 'ช่วง', color: 'bg-[#8a4058]' },
+    { label: 'ยังเปิดรับจอง', value: futureAvailable, unit: 'ช่วง', color: 'bg-[#498969]' },
+  ]
   return (
-    <div className="max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold text-site-dark mb-8">ภาพรวม</h1>
-
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-10">
-        <StatCard label="การจองทั้งหมด" value={totalBookings ?? 0} href="/admin/bookings" />
-        <StatCard label="วันนี้" value={todayBookings ?? 0} href="/admin/bookings" />
-        <StatCard label="รอยืนยัน" value={pendingBookings ?? 0} href="/admin/bookings" />
-      </div>
-
-      <div className="mb-10">
-        <h2 className="text-sm font-semibold text-site-gray uppercase tracking-widest mb-4">
-          สรุป Slot — {monthName}
-        </h2>
-        <div className="grid grid-cols-2 gap-4">
-          <MonthSlotCard
-            label="งานสำเร็จ"
-            value={pastComplete}
-            sub="slot ที่มีการจองผ่านไปแล้ว"
-            accent="bg-green-700 text-white border-green-700"
-          />
-          <MonthSlotCard
-            label="Slot ว่างที่ผ่านไปแล้ว"
-            value={pastEmpty}
-            sub="ไม่มีการจอง / ยกเลิก"
-            accent="bg-amber-50 text-amber-700 border-amber-200"
-          />
-          <MonthSlotCard
-            label="Slot จองล่วงหน้า"
-            value={futureBooked}
-            sub="pending / confirmed"
-            accent="bg-green-50 text-green-700 border-green-200"
-          />
-          <MonthSlotCard
-            label="Slot ว่างที่ยังไม่ถึง"
-            value={futureAvailable}
-            sub="ยังไม่มีการจอง"
-            accent="bg-stone-100 text-stone-500 border-stone-200"
-          />
+    <div className="mx-auto max-w-[1160px] tabular-nums">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-medium md:text-3xl">ภาพรวมการจอง</h1>
+          <p className="mt-1 text-sm text-[#756469]">{new Date(today + 'T00:00:00').toLocaleDateString('th-TH', { dateStyle: 'full' })}</p>
         </div>
+        <Link href="/admin/bookings" className="flex items-center gap-2 rounded-lg border border-[#dbc6ca] bg-white px-3 py-2.5 text-sm text-[#762d43] hover:bg-[#f5e9eb]">
+          ตารางการจอง <ArrowUpRight size={16} />
+        </Link>
       </div>
+      <div className="mb-5 grid grid-cols-3 gap-2 sm:gap-4">
+        {stats.map(({label, value, icon: Icon}, i) => (
+          <Link key={label} href="/admin/bookings" className={`relative rounded-xl border p-2 transition-colors sm:p-5 ${i === 0 ? 'border-[#68273c] bg-[#68273c] text-white hover:bg-[#572234]' : 'border-[#e9dedc] bg-white hover:border-[#b68190]'}`}>
+            <Icon size={19} className={`mb-3 sm:absolute sm:top-5 sm:right-5 ${i === 0 ? 'text-[#f4d9de]' : i === 1 ? 'text-[#a46821]' : 'text-[#80586a]'}`} />
+            <p className="text-xs sm:text-sm">{label}</p>
+            <p className="mt-2 font-sans text-2xl font-semibold sm:text-4xl">{value ?? '—'}</p>
+          </Link>
+        ))}
+      </div>
+      <section className="mb-6 rounded-xl border border-[#e9dedc] bg-white p-4 sm:p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-1">
+          <h2 className="font-medium">สรุปเดือน{monthName}</h2>
+          <span className="text-xs text-[#756469]">1 ช่วงเวลา = 15 นาที</span>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-y-4 border-t border-[#efe7e5] pt-4 md:grid-cols-4">
+          {summary.map(({label, value, unit, color}) => (
+            <div key={label} className="even:border-l even:pl-4 border-[#efe7e5] md:not-first:border-l md:not-first:pl-6">
+              <p className="flex items-center gap-2 text-sm text-[#68545b]"><span className={`size-2 rounded-full ${color}`} />{label}</p>
+              <p className="mt-1 text-xs text-[#756469]"><strong className="mr-2 font-sans text-2xl font-medium text-[#40232c]">{value}</strong>{unit}</p>
+            </div>
+          ))}
+        </div>
+      </section>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-sand/20 overflow-hidden">
-        <div className="px-6 py-4 border-b border-sand/10 flex justify-between items-center">
-          <h2 className="font-semibold text-site-dark">การจองล่าสุด</h2>
-          <Link href="/admin/bookings" className="text-xs text-sand hover:underline">ดูทั้งหมด</Link>
+      <div className="overflow-hidden rounded-xl border border-[#e9dedc] bg-white">
+        <div className="flex items-center justify-between px-4 py-4 sm:px-5">
+          <h2 className="font-medium">การจองล่าสุด</h2>
+          <Link href="/admin/bookings" className="flex items-center gap-1 text-sm text-[#762d43] hover:underline">ดูตาราง <ArrowUpRight size={15} /></Link>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-cream/50">
+          <table className="w-full text-sm max-md:block">
+            <thead className="bg-[#f6efed] max-md:sr-only">
               <tr>
                 {['เลขที่', 'ลูกค้า', 'บริการ', 'วัน/เวลา', 'สถานะ'].map(h => (
-                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-site-gray uppercase tracking-wide whitespace-nowrap">{h}</th>
+                  <th key={h} className="text-left px-4 py-3 text-xs font-normal text-[#725d66] whitespace-nowrap">{h}</th>
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block">
+              {!recentBookings?.length && <tr><td colSpan={5} className="p-8 text-center text-sm text-[#756469]">{recentBookings ? 'ยังไม่มีการจอง' : 'โหลดข้อมูลการจองไม่ได้'}</td></tr>}
               {(recentBookings ?? []).map((b: { booking_no: string; status: string; slot_date: string | null; start_time: string | null; services: { name: string } | null; profiles: { full_name: string } | null; guest_name: string | null }) => (
-                <tr key={b.booking_no} className="border-t border-sand/10 hover:bg-cream/30 transition-colors">
-                  <td className="px-4 py-3 font-mono text-xs">{b.booking_no}</td>
-                  <td className="px-4 py-3">{b.profiles?.full_name ?? b.guest_name ?? '—'}</td>
-                  <td className="px-4 py-3">{b.services?.name}</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-xs text-site-gray">
-                    {b.slot_date} {b.start_time?.slice(0, 5)}
+                <tr key={b.booking_no} className="border-t border-[#f1eae8] hover:bg-[#fcf8f7] transition-colors max-md:grid max-md:grid-cols-[1fr_auto] max-md:gap-y-1 max-md:p-4 max-md:[&>td]:p-0">
+                  <td className="px-4 py-3 font-mono text-xs max-md:col-span-2 max-md:row-start-3 max-md:text-[#756469]">{b.booking_no}</td>
+                  <td className="px-4 py-3 max-md:font-medium max-md:wrap-anywhere">{b.profiles?.full_name ?? b.guest_name ?? '—'}</td>
+                  <td className="px-4 py-3 max-md:row-start-2 max-md:text-xs">{b.services?.name}</td>
+                  <td className="px-4 py-3 whitespace-nowrap text-xs text-site-gray max-md:row-start-2 max-md:text-right">
+                    {b.slot_date && new Date(b.slot_date + 'T00:00:00').toLocaleDateString('th-TH', { dateStyle: 'medium' })} <span className="ml-2 text-[#40232c]">{b.start_time?.slice(0, 5)}</span>
                   </td>
-                  <td className="px-4 py-3">
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_COLOR[b.status]}`}>{STATUS_TH[b.status]}</span>
+                  <td className="px-4 py-3 max-md:col-start-2 max-md:row-start-1 max-md:text-right">
+                    <span className={`text-xs px-2 py-1 whitespace-nowrap rounded-full ${STATUS_COLOR[b.status]}`}>{STATUS_TH[b.status]}</span>
                   </td>
                 </tr>
               ))}
