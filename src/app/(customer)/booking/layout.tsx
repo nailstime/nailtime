@@ -32,6 +32,9 @@ export async function generateMetadata(): Promise<Metadata> {
       openGraph: {
         title: seo?.og_title || title,
         description: seo?.og_description || description,
+        type: 'website',
+        locale: 'th_TH',
+        siteName: 'Nail Time & Spa',
         url: 'https://nailtimebytt.com/booking',
         images: [image],
       },

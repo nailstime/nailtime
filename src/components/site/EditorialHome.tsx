@@ -90,7 +90,7 @@ export function EditorialHome({ services }: { services: Service[] }) {
               {FAQS.map((item) => (
                 <details key={item.q} className={s.faqItem}>
                   <summary>
-                    <span>{item.q}</span>
+                    <h3>{item.q}</h3>
                     <Plus size={17} strokeWidth={1.25} aria-hidden="true" />
                   </summary>
                   <p>{item.a}</p>

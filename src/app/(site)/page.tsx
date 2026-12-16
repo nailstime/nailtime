@@ -25,6 +25,9 @@ export async function generateMetadata(): Promise<Metadata> {
       openGraph: {
         title: seo?.og_title || title,
         description: seo?.og_description || description,
+        type: 'website',
+        locale: 'th_TH',
+        siteName: 'Nail Time & Spa',
         url: SHOP.url,
         images: [image],
       },
@@ -57,7 +60,7 @@ export default async function HomePage() {
     '@context': 'https://schema.org',
     '@graph': [
       {
-        '@type': 'NailSalon',
+        '@type': ['NailSalon', 'LocalBusiness'],
         '@id': `${SHOP.url}/#nailsalon`,
         name: SHOP.name,
         alternateName: ['Nail Time & Spa', 'ネイルタイム', 'ร้านทำเล็บ Nail Time ดอนหัวฬอ'],
@@ -140,6 +143,29 @@ export default async function HomePage() {
         name: SHOP.name,
         inLanguage: 'th-TH',
         publisher: { '@id': `${SHOP.url}/#nailsalon` },
+      },
+      {
+        '@type': 'WebPage',
+        '@id': `${SHOP.url}/#webpage`,
+        url: SHOP.url,
+        name: FALLBACK_TITLE,
+        description: FALLBACK_DESC,
+        inLanguage: 'th-TH',
+        isPartOf: { '@id': `${SHOP.url}/#website` },
+        about: { '@id': `${SHOP.url}/#nailsalon` },
+        breadcrumb: { '@id': `${SHOP.url}/#breadcrumb` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${SHOP.url}/#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'หน้าแรก',
+            item: SHOP.url,
+          },
+        ],
       },
       {
         '@type': 'FAQPage',

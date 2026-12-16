@@ -40,6 +40,10 @@ export const metadata: Metadata = {
     google: 'eLHJHsUt8feWNa30v3bYDIPgRPAqfepLHTQVRGB7PpI',
   },
   metadataBase: new URL('https://nailtimebytt.com'),
+  robots: {
+    index: true,
+    follow: true,
+  },
   alternates: {
     canonical: '/',
   },

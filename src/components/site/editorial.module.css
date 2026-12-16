@@ -213,6 +213,7 @@
 .faqList { border-top:1px solid #d8b88b66; }
 .faqItem { border-bottom:1px solid #d8b88b66; }
 .faqItem summary { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 4px; cursor:pointer; list-style:none; font-size:15px; font-weight:500; line-height:1.55; color:var(--nt-ink); }
+.faqItem summary h3 { font:inherit; margin:0; }
 .faqItem summary::-webkit-details-marker { display:none; }
 .faqItem summary svg { flex-shrink:0; color:var(--nt-accent); transition:transform .25s ease; }
 .faqItem[open] summary svg { transform:rotate(45deg); }
