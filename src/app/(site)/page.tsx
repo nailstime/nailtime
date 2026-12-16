@@ -157,6 +157,7 @@ export default async function HomePage() {
   }
 
   return <>
+    <link rel="preload" as="image" href="/hero/ivory.webp" fetchPriority="high" />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
     <EditorialHome services={services} />
   </>
