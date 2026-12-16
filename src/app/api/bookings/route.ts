@@ -38,7 +38,7 @@ export async function POST(request: Request) {
 
   const requestedSlot = availableSlots?.find(s => s.id === slot_id)
   if (!requestedSlot) {
-    return NextResponse.json({ error: 'Selected time is not available for this service duration' }, { status: 409 })
+    return NextResponse.json({ error: 'ช่วงเวลานี้ไม่ว่างแล้ว กรุณาเลือกเวลาอื่น' }, { status: 409 })
   }
 
   const { data: { user } } = await supabase.auth.getUser()
@@ -71,6 +71,7 @@ export async function POST(request: Request) {
     .select('booking_no, slot_date, start_time, end_time, guest_name, guest_phone, note, services(name)')
     .single()
 
+  if (error?.message === 'SHOP_CLOSED') return NextResponse.json({ error: 'ร้านหยุดในช่วงนี้ กรุณาเลือกเวลาอื่น' }, { status: 409 })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   // Fire-and-forget Telegram notification (don't block response)

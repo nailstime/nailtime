@@ -1,5 +1,8 @@
 'use client'
-import { useEffect, useState, useCallback } from 'react'
+import { bookingDates } from '@/lib/booking/closures'
+import { useClosures } from '@/lib/booking/useClosures'
+import { useEffect, useState } from 'react'
+import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 
 declare global {
@@ -16,17 +19,6 @@ function formatDateThai(d: string) {
   return new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
-function getDates(days = 21) {
-  const result: string[] = []
-  const today = new Date()
-  for (let i = 0; i < days; i++) {
-    const d = new Date(today)
-    d.setDate(today.getDate() + i)
-    result.push(d.toISOString().slice(0, 10))
-  }
-  return result
-}
-
 export default function LiffBookingPage() {
   const [liffReady, setLiffReady] = useState(false)
   const [liffError, setLiffError] = useState(process.env.NEXT_PUBLIC_BOOKING_LIFF_ID ? '' : 'LIFF ID not configured')
@@ -39,8 +31,10 @@ export default function LiffBookingPage() {
   const [selectedSlot, setSelectedSlot] = useState<SlotRow | null>(null)
   const [loading, setLoading] = useState(false)
   const [bookingNo, setBookingNo] = useState('')
-  const supabase = createClient()
-  const dates = getDates(21)
+  const [supabase] = useState(() => createClient())
+  const [slotError, setSlotError] = useState(false)
+  const { isClosed, reload } = useClosures()
+  const dates = bookingDates(21)
 
   useEffect(() => {
     const liffId = process.env.NEXT_PUBLIC_BOOKING_LIFF_ID
@@ -91,25 +85,34 @@ export default function LiffBookingPage() {
   useEffect(() => {
     supabase.from('services').select('id, name, duration, price').eq('is_active', true).eq('is_bookable', true).order('sort_order')
       .then(({ data }) => { if (data) setServices(data) })
-  }, [])
-
-  const fetchSlots = useCallback(async (date: string) => {
-    if (!selectedService) return
-
-    const params = new URLSearchParams({ date, service_id: selectedService.id })
-    const res = await fetch(`/api/slots?${params.toString()}`)
-    const data = await res.json()
-    setSlots(Array.isArray(data) ? data : [])
-  }, [selectedService])
+  }, [supabase])
 
   useEffect(() => {
-    if (step !== 2 || !selectedDate) return
-    fetchSlots(selectedDate)
+    if (step !== 2 || !selectedDate || !selectedService) return
+    const params = new URLSearchParams({ date: selectedDate, service_id: selectedService.id })
+    let controller: AbortController
+    async function fetchSlots() {
+      controller?.abort()
+      controller = new AbortController()
+      const { signal } = controller
+      try {
+        const res = await fetch('/api/slots?' + params, { signal, cache: 'no-store' })
+        if (!res.ok) throw new Error()
+        const data = await res.json()
+        if (!signal.aborted) {
+          setSlotError(false)
+          setSlots(Array.isArray(data) ? data : [])
+        }
+      } catch {
+        if (!signal.aborted) setSlotError(true)
+      }
+    }
+    void fetchSlots()
     const channel = supabase.channel('liff-slots')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, () => fetchSlots(selectedDate))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, fetchSlots)
       .subscribe()
-    return () => { supabase.removeChannel(channel) }
-  }, [step, selectedDate, fetchSlots])
+    return () => { controller?.abort(); void supabase.removeChannel(channel) }
+  }, [step, selectedDate, selectedService, supabase])
 
   async function handleBook() {
     if (!liffReady || !lineProfile || !selectedService || !selectedSlot || loading) return
@@ -127,6 +130,11 @@ export default function LiffBookingPage() {
     const data = await res.json()
     setLoading(false)
     if (res.ok) { setBookingNo(data.booking_no); setStep(4) }
+    else if (res.status === 409) {
+      void reload()
+      window.alert('ช่วงเวลานี้ไม่ว่างแล้ว กรุณาเลือกวันและเวลาอีกครั้ง')
+      setStep(1)
+    } else window.alert('บันทึกการจองไม่ได้ กรุณาลองอีกครั้ง')
   }
 
   if (step === 4) {
@@ -155,7 +163,7 @@ export default function LiffBookingPage() {
       {/* LINE-style header */}
       <div className="bg-[#06C755] text-white px-5 py-4 flex items-center gap-3">
         {lineProfile?.pictureUrl && (
-          <img src={lineProfile.pictureUrl} alt="" className="w-8 h-8 rounded-full object-cover" />
+          <Image unoptimized width={32} height={32} src={lineProfile.pictureUrl} alt="" className="w-8 h-8 rounded-full object-cover" />
         )}
         <div>
           <p className="text-xs opacity-80">{lineProfile ? `สวัสดี ${lineProfile.displayName}` : 'ยินดีต้อนรับ'}</p>
@@ -211,11 +219,12 @@ export default function LiffBookingPage() {
               {dates.map(date => {
                 const d = new Date(date + 'T00:00:00')
                 return (
-                  <button key={date} onClick={() => { setSelectedDate(date); setStep(2) }}
-                    className="bg-white rounded-xl p-3 shadow-sm border border-sand/20 text-center hover:border-[#06C755] transition-all">
+                  <button key={date} disabled={isClosed(date)} onClick={() => { setSlots([]); setSelectedDate(date); setStep(2) }}
+                    className="disabled:cursor-not-allowed disabled:grayscale disabled:opacity-60 bg-white rounded-xl p-3 shadow-sm border border-sand/20 text-center hover:border-[#06C755] transition-all">
                     <p className="text-[10px] text-site-gray">{d.toLocaleDateString('th-TH', { weekday: 'short' })}</p>
                     <p className="text-xl font-bold text-site-dark">{d.getDate()}</p>
                     <p className="text-[10px] text-site-gray">{d.toLocaleDateString('th-TH', { month: 'short' })}</p>
+                  {isClosed(date) && <span className="block text-xs font-medium">ร้านหยุด</span>}
                   </button>
                 )
               })}
@@ -228,8 +237,8 @@ export default function LiffBookingPage() {
           <div>
             <button onClick={() => setStep(1)} className="text-xs text-site-gray mb-3 hover:text-sand">← {formatDateThai(selectedDate)}</button>
             <h2 className="text-lg font-bold text-site-dark mb-4">เลือกเวลา</h2>
-            {slots.length === 0 ? (
-              <p className="text-site-gray text-sm text-center py-8">ไม่มีเวลาว่าง</p>
+            {slotError || isClosed(selectedDate) || slots.length === 0 ? (
+              <p className="text-site-gray text-sm text-center py-8">{slotError ? 'โหลดเวลาไม่ได้ กรุณาลองใหม่' : isClosed(selectedDate) ? 'ร้านหยุด' : 'ไม่มีเวลาว่าง'}</p>
             ) : (
               <div className="space-y-2">
                 {slots.map(slot => {

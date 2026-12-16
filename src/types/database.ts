@@ -9,6 +9,19 @@ export interface Database {
     Functions: Record<string, never>
     CompositeTypes: Record<string, never>
     Tables: {
+      shop_closures: {
+        Row: {
+          id: string
+          starts_on: string
+          ends_on: string | null
+          weekday: number | null
+          closes_at: string
+          opens_at: string
+        }
+        Insert: Omit<Database['public']['Tables']['shop_closures']['Row'], 'id'>
+        Update: never
+        Relationships: []
+      }
       profiles: {
         Row: {
           id: string

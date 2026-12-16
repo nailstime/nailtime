@@ -75,6 +75,7 @@ export async function POST(request: Request) {
     .select('id, booking_no, status, slot_id, slot_date, start_time, end_time, guest_name, guest_phone, note, services(name, duration)')
     .single()
 
+  if (error?.message === 'SHOP_CLOSED') return NextResponse.json({ error: 'ร้านหยุดในช่วงนี้ กรุณาเลือกเวลาอื่น' }, { status: 409 })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json(data, { status: 201 })
 }
@@ -92,6 +93,7 @@ export async function PATCH(request: Request) {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error } = await (supabase.from('bookings') as any).update(update).eq('id', id)
+  if (error?.message === 'SHOP_CLOSED') return NextResponse.json({ error: 'ร้านหยุดในช่วงนี้ กรุณาเลือกเวลาอื่น' }, { status: 409 })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ ok: true })
 }

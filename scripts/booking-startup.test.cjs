@@ -17,7 +17,7 @@ function mount() {
   const react = {
     useState(initial) {
       const index = cursor++
-      if (firstRender) state[index] = initial
+      if (firstRender) state[index] = typeof initial === 'function' ? initial() : initial
       return [state[index], value => { state[index] = value }]
     },
     useEffect(effect) { if (firstRender) effects.push(effect) },
@@ -37,6 +37,9 @@ function mount() {
     module, exports: module.exports,
     require(name) {
       if (name === 'react') return react
+      if (name === 'next/image') return { default: 'img' }
+      if (name === '@/lib/booking/closures') return { bookingDates: () => ['2026-12-16'] }
+      if (name === '@/lib/booking/useClosures') return { useClosures: () => ({ isClosed: () => false }) }
       if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx }
       if (name === '@/lib/supabase/client') return { createClient: () => ({ from: () => query }) }
       throw new Error(`Unexpected dependency: ${name}`)

@@ -1,3 +1,4 @@
+import ClosureSummary from './ClosureSummary'
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 
@@ -131,6 +132,7 @@ export default async function AdminDashboard() {
           ตารางการจอง <ArrowUpRight size={16} />
         </Link>
       </div>
+      <ClosureSummary />
       <div className="mb-5 grid grid-cols-3 gap-2 sm:gap-4">
         {stats.map(({label, value, icon: Icon}, i) => (
           <Link key={label} href="/admin/bookings" className={`relative rounded-xl border p-2 transition-colors sm:p-5 ${i === 0 ? 'border-[#68273c] bg-[#68273c] text-white hover:bg-[#572234]' : 'border-[#e9dedc] bg-white hover:border-[#b68190]'}`}>

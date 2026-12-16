@@ -1,4 +1,6 @@
 'use client'
+import Link from 'next/link'
+import { closureTable, useClosures } from '@/lib/booking/useClosures'
 import { Search } from 'lucide-react'
 import { useState, useEffect } from 'react'
 
@@ -135,6 +137,7 @@ export default function BookingsClient({
   const [completing, setCompleting] = useState(false)
   const [cancellingBooking, setCancellingBooking] = useState<Booking | null>(null)
   const [cancelling, setCancelling] = useState(false)
+  const { isClosed, reload } = useClosures()
   const [closingDay, setClosingDay] = useState<string | null>(null)
   const [closingDayHasActive, setClosingDayHasActive] = useState(false)
   const [closingDayLoading, setClosingDayLoading] = useState(false)
@@ -144,6 +147,7 @@ export default function BookingsClient({
   const [searchFailed, setSearchFailed] = useState(false)
 
   async function fetchWeek(start: string) {
+    void reload()
     setLoadingWeek(true)
     const res = await fetch(`/api/admin/timetable?start=${start}`)
     if (res.ok) {
@@ -234,21 +238,17 @@ export default function BookingsClient({
   async function confirmCloseDay() {
     if (!closingDay) return
     setClosingDayLoading(true)
-    const toBlock = slots.filter(s => {
-      if (s.slot_date !== closingDay) return false
-      if (blockedSlots.has(s.id)) return false
-      return !(bookingsBySlot[s.id] ?? []).some(b => b.status === 'completed')
-    })
-    await Promise.all(toBlock.map(s =>
-      fetch('/api/admin/slots', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: s.id, is_active: false }),
+    try {
+      const { error } = await closureTable().insert({
+        starts_on: closingDay, ends_on: closingDay, weekday: null, closes_at: '00:00', opens_at: '24:00',
       })
-    ))
-    setBlockedSlots(prev => new Set([...prev, ...toBlock.map(s => s.id)]))
-    setClosingDayLoading(false)
-    setClosingDay(null)
+      if (error?.message.includes('SHOP_HAS_BOOKINGS')) { setClosingDayHasActive(true); return }
+      if (error) { window.alert('ปิดวันไม่ได้ กรุณาตรวจสอบการตั้งค่าวันหยุด'); return }
+      setClosingDay(null)
+      await fetchWeek(startDate)
+    } finally {
+      setClosingDayLoading(false)
+    }
   }
 
   async function confirmCancel() {
@@ -309,6 +309,8 @@ export default function BookingsClient({
       if (res.ok) {
         setCreateSlot(null)
         await fetchWeek(startDate)
+      } else {
+        window.alert(res.status === 409 ? 'ช่วงเวลานี้ตรงกับวันหยุด กรุณาเลือกเวลาอื่น' : 'บันทึกคิวไม่ได้')
       }
     } finally {
       setCreating(false)
@@ -531,7 +533,7 @@ export default function BookingsClient({
 
       {allTimes.length === 0 ? (
         <div className="text-center py-20 text-site-gray text-sm">
-          {loadingWeek ? 'กำลังโหลด...' : 'ไม่มีช่วงเวลาในสัปดาห์นี้'}
+          {loadingWeek ? 'กำลังโหลด...' : dates.every(isClosed) ? 'ร้านหยุดตลอดสัปดาห์นี้' : 'ไม่มีช่วงเวลาในสัปดาห์นี้'}
         </div>
       ) : (
         <>
@@ -554,12 +556,16 @@ export default function BookingsClient({
                     <td
                       className={`sticky left-0 z-10 border-r border-sand/20 px-3 py-1.5 font-medium whitespace-nowrap text-xs cursor-pointer group select-none
                         ${date === today ? 'bg-[#762d43] text-white hover:bg-[#602136]' : 'bg-white text-site-dark hover:bg-stone-50'}`}
-                      onClick={() => tryCloseDay(date)}
-                      title="คลิกเพื่อปิดทั้งวัน">
+                      onClick={() => { if (date >= today && !isClosed(date)) tryCloseDay(date) }}
+                      title={date < today || isClosed(date) ? undefined : "คลิกเพื่อปิดทั้งวัน"}>
                       {shortDate(date, today)}
                       <span className="ml-1 opacity-0 group-hover:opacity-30 transition-opacity text-stone-400">✕</span>
                     </td>
-                    {buildRowCells(date)}
+                    {isClosed(date) ? (
+                      <td colSpan={allTimes.length} className="bg-[#f5eeee] text-[#762d43]">
+                        <Link href="/admin/closures" className="sticky left-32 inline-block px-3 py-2">ร้านหยุด · จัดการวันหยุด ↗</Link>
+                      </td>
+                    ) : buildRowCells(date)}
                   </tr>
                 ))}
               </tbody>
@@ -703,7 +709,7 @@ export default function BookingsClient({
                   {' '}มีการจองที่รอยืนยันหรือยืนยันแล้วอยู่
                 </p>
                 <p className="text-xs text-amber-600 bg-amber-50 rounded-xl px-3 py-2 mb-5">
-                  กรุณายกเลิกการจองทุกรายการด้วยตัวเองก่อน แล้วค่อยปิดวันนี้
+                  กรุณาตรวจสอบนัดกับลูกค้าก่อนปิดวันนี้ ระบบจะไม่ยกเลิกคิวให้อัตโนมัติ
                 </p>
                 <button onClick={() => setClosingDay(null)}
                   className="w-full text-sm bg-sand text-white rounded-xl py-2 hover:bg-sand-deep transition-colors">

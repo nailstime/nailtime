@@ -1,4 +1,6 @@
 'use client'
+import { bookingDates } from '@/lib/booking/closures'
+import { useClosures } from '@/lib/booking/useClosures'
 import { loadSlots } from '@/lib/booking/loadSlots'
 import { useEffect, useMemo, useState } from 'react'
 import { BookingLink } from '../site/BookingChoice'
@@ -17,26 +19,6 @@ type Slot = {
   start_time: string
   end_time: string
   available: number
-}
-
-function getDates(days = 21) {
-  const result: string[] = []
-  const today = new Date()
-
-  for (let index = 0; index < days; index += 1) {
-    const date = new Date(today)
-    date.setDate(today.getDate() + index)
-    result.push(formatDateValue(date))
-  }
-
-  return result
-}
-
-function formatDateValue(date: Date) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
 }
 
 function formatTime(time: string) {
@@ -62,7 +44,8 @@ function StepNumber({ step, current }: { step: number; current: number }) {
 }
 
 export function HomeBookingBar() {
-  const dates = useMemo(() => getDates(), [])
+  const { isClosed } = useClosures()
+  const dates = useMemo(() => bookingDates(), [])
   const [services, setServices] = useState<Service[]>([])
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([])
   const [selectedDate, setSelectedDate] = useState('')
@@ -247,7 +230,7 @@ export function HomeBookingBar() {
               {dates.map(date => (
                 <button
                   type="button"
-                  key={date}
+                  key={date} disabled={isClosed(date)}
                   onClick={() => {
                     setSelectedDate(date)
                     if (date !== selectedDate) {
@@ -256,9 +239,10 @@ export function HomeBookingBar() {
                     }
                     setOpenPanel('time')
                   }}
-                  className={`rounded-xl px-3 py-3 text-center text-sm transition-colors ${selectedDate === date ? 'bg-sand text-white' : 'bg-cream text-site-dark hover:bg-sand/10'}`}
+                  className={`disabled:cursor-not-allowed disabled:grayscale disabled:opacity-60 rounded-xl px-3 py-3 text-center text-sm transition-colors ${selectedDate === date ? 'bg-sand text-white' : 'bg-cream text-site-dark hover:bg-sand/10'}`}
                 >
                   {formatDate(date)}
+                  {isClosed(date) && <span className="block text-xs font-medium">ร้านหยุด</span>}
                 </button>
               ))}
             </div>

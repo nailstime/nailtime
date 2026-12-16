@@ -1,4 +1,6 @@
 'use client'
+import { bookingDates } from '@/lib/booking/closures'
+import { useClosures } from '@/lib/booking/useClosures'
 import { loadSlots } from '@/lib/booking/loadSlots'
 import { Suspense, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -22,24 +24,6 @@ function formatDateThai(dateStr: string) {
 
 function formatTime(t: string) {
   return t.slice(0, 5)
-}
-
-function getDates(days = 30) {
-  const result: string[] = []
-  const today = new Date()
-  for (let i = 0; i < days; i++) {
-    const d = new Date(today)
-    d.setDate(today.getDate() + i)
-    result.push(formatDateValue(d))
-  }
-  return result
-}
-
-function formatDateValue(date: Date) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
 }
 
 function BookingContent() {
@@ -71,7 +55,8 @@ function BookingContent() {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [step])
 
-  const dates = getDates(30)
+  const { isClosed } = useClosures()
+  const dates = bookingDates(30)
   const [supabase] = useState(createClient)
   const router = useRouter()
   const selectedServices = services.filter(service => selectedServiceIds.includes(service.id))
@@ -284,15 +269,16 @@ function BookingContent() {
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
               {dates.map(date => {
                 const d = new Date(date + 'T00:00:00')
-                const isToday = date === formatDateValue(new Date())
+                const isToday = date === dates[0]
                 return (
-                  <button key={date} onClick={() => showSlots(date)}
-                    className={`bg-white p-2 min-h-24 border border-[var(--color-sand)]/20 text-center hover:border-[var(--color-sand)] transition-colors
+                  <button key={date} disabled={isClosed(date)} onClick={() => showSlots(date)}
+                    className={`disabled:cursor-not-allowed disabled:grayscale disabled:opacity-60 bg-white p-2 min-h-24 border border-[var(--color-sand)]/20 text-center hover:border-[var(--color-sand)] transition-colors
                       ${selectedDate === date ? 'border-[var(--color-sand)] ring-2 ring-[var(--color-sand)]/20' : ''}`}>
                     <p className="text-xs text-[var(--color-site-gray)]">{d.toLocaleDateString('th-TH', { weekday: 'short' })}</p>
                     <p className="text-2xl font-bold text-[var(--color-site-dark)]">{d.getDate()}</p>
                     <p className="text-xs text-[var(--color-site-gray)]">{d.toLocaleDateString('th-TH', { month: 'short', year: 'numeric' })}</p>
-                    {isToday && <span className="text-[10px] bg-[var(--color-sand)]/20 text-[var(--color-sand)] px-2 py-0.5 rounded-full mt-1 inline-block">วันนี้</span>}
+                    {isToday && !isClosed(date) && <span className="text-[10px] bg-[var(--color-sand)]/20 text-[var(--color-sand)] px-2 py-0.5 rounded-full mt-1 inline-block">วันนี้</span>}
+                  {isClosed(date) && <span className="block text-xs font-medium">ร้านหยุด</span>}
                   </button>
                 )
               })}
