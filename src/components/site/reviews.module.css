@@ -1,0 +1,37 @@
+.reviews {
+  display:grid;
+  grid-template-columns:36% 1fr;
+  padding:clamp(44px,5vw,76px) max(7vw,calc((100% - 1180px)/2));
+  background:#fcf7ef;
+  border-top:1px solid #eadcca;
+  color:var(--nt-ink);
+}
+.heading { align-self:center; }
+.heading>span { font:500 10px var(--font-montserrat),sans-serif; letter-spacing:2px; color:var(--nt-accent); }
+.heading h2 { font:400 clamp(28px,3vw,42px)/1.5 var(--font-nt-body),sans-serif; margin:10px 0 22px; }
+.heading a { display:inline-flex; align-items:center; gap:8px; font-size:13px; min-height:42px; border-bottom:1px solid #b49380; }
+.heading a:hover { color:var(--nt-accent); }
+.carousel { border-left:1px solid #dbc4a6; text-align:center; padding-left:5vw; }
+.slides { display:grid; touch-action:pan-y pinch-zoom; }
+.slides figure { grid-area:1/1; display:flex; align-items:center; justify-content:space-between; flex-direction:column; gap:14px; transition:opacity .55s ease; }
+.slides figure[aria-hidden=true] { opacity:0; pointer-events:none; user-select:none; }
+.stars,.recommend { display:flex; align-items:center; gap:8px; height:24px; color:#97672d; }
+.stars { letter-spacing:5px; font-size:17px; }
+.recommend { font-size:14px; }
+.slides blockquote { font:400 clamp(20px,1.85vw,29px)/1.55 var(--font-nt-body),sans-serif; text-wrap:balance; }
+.slides figcaption { font-size:14px; }
+.slides figcaption span { color:var(--nt-ink-2); white-space:nowrap; }
+.controls { display:flex; justify-content:center; align-items:center; gap:10px; margin-top:16px; }
+.controls span { font:500 11px var(--font-montserrat),sans-serif; letter-spacing:2px; font-variant-numeric:tabular-nums; }
+.controls button { width:44px; height:44px; display:grid; place-items:center; border:1px solid #d7bfb3; border-radius:50%; cursor:pointer; }
+.controls button:nth-child(4) { border-color:transparent; }
+.controls button:hover { background:var(--nt-accent); color:white; }
+@media(max-width:820px) {
+  .reviews { grid-template-columns:1fr; padding:34px 6vw; text-align:center; }
+  .heading { display:contents; }
+  .heading h2 { margin:6px 0 16px; }
+  .heading a { grid-row:4; justify-self:center; margin-top:10px; }
+  .carousel { border:0; padding:0; }
+  .slides figcaption { font-size:13px; }
+}
+@media(prefers-reduced-motion:reduce) { .slides figure { transition:none; } }

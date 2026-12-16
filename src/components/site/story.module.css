@@ -84,7 +84,7 @@
  .chapters button>span:first-child { display:none; }
 }
 
-.hero { height:calc(500svh); }
+.hero { height:640svh; }
 .stage { isolation:isolate; }
 .film { opacity:var(--transfer,1); }
 .topline,.bottomline,.progress { opacity:calc(1 - var(--exit,0)); }
@@ -127,7 +127,7 @@
  .begin,.whisper { display:none; }
  .actions { flex-direction:row; gap:6px; margin-top:18px; }
  .actions a { padding:8px 12px; gap:8px; }
- .hero { height:430svh; }
+ .hero { height:550svh; }
  .studio { display:flex; flex-direction:column; gap:22px; padding:26px 6vw 32px; }
  .photoSlot { width:100%; max-width:540px; height:clamp(254px,39svh,450px); }
  .photoSlot .hand { mask-image:linear-gradient(black 90%,rgba(0,0,0,var(--reveal,1))); border-radius:calc(var(--curve,120px)*.6) 0 calc(var(--curve,120px)*.6) 0; }

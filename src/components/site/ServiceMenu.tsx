@@ -1,7 +1,8 @@
 'use client'
 import { useState } from 'react'
-import { ArrowUpRight, Clock } from 'lucide-react'
-import styles from './site.module.css'
+import { ArrowUpRight, ChevronDown } from 'lucide-react'
+import { SHOP } from './data'
+import s from './treatments.module.css'
 
 type Service = {
   id: string
@@ -9,6 +10,7 @@ type Service = {
   description: string | null
   duration: number
   price: number | null
+  is_bookable: boolean
 }
 
 // Same contract as the original ServicesSection: HomeBookingBar listens for these events.
@@ -36,58 +38,44 @@ export function ServiceMenu({ services }: { services: Service[] }) {
   }
 
   return (
-    <div>
-      <ol className="divide-y divide-[#2a2017]/10 border-y border-[#2a2017]/10">
-        {shown.map((s, i) => (
-          <li key={s.id}>
-            <button
-              type="button"
-              onClick={() => book(s.id)}
-              className="group grid w-full grid-cols-[2.25rem_1fr_auto] items-start gap-x-3 py-3 text-left transition-colors hover:bg-white/60 sm:grid-cols-[3rem_1fr_auto] sm:px-3"
-              aria-label={`จอง ${s.name}${s.price !== null ? ` ราคา ${s.price.toLocaleString()} บาท` : ''} ใช้เวลา ${s.duration} นาที`}
-            >
-              <span className="pt-1 text-xs tabular-nums text-[var(--nt-accent)]">{String(i + 1).padStart(2, '0')}</span>
-              <span className="min-w-0">
-                <span className="flex items-baseline gap-3">
-                  <span className="text-lg font-medium text-[var(--nt-ink)] sm:text-lg">{s.name}</span>
-                  <span className={styles.dotLeader} aria-hidden="true" />
-                </span>
-                <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--nt-ink-2)]">
-                  <span className="inline-flex items-center gap-1">
-                    <Clock size={13} aria-hidden="true" /> {s.duration} นาที
-                  </span>
-                  {s.description && <span className="line-clamp-1">{s.description}</span>}
-                </span>
+    <div className={s.list}>
+      <div className={s.columns}><span>บริการ</span><span>ระยะเวลา</span><span>ราคา</span></div>
+      <ol id="treatments">
+        {shown.map(service => {
+          const details = (
+            <>
+              <span className={s.name}>
+                {service.name}
+                {!service.is_bookable && <small className={s.line}>สอบถามทาง LINE</small>}
+                {service.description && <small>{service.description}</small>}
               </span>
-              <span className="flex items-center gap-3 pt-0.5">
-                <span className="text-lg font-semibold tabular-nums text-[var(--nt-ink)] sm:text-lg">
-                  {s.price !== null ? `฿${s.price.toLocaleString()}` : 'สอบถาม'}
-                </span>
-                <span className="grid h-9 w-9 place-items-center rounded-full border border-[#2a2017]/15 transition-all duration-300 group-hover:border-[var(--nt-ink)] group-hover:bg-[var(--nt-ink)] group-hover:text-white">
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                </span>
-              </span>
-            </button>
-          </li>
-        ))}
+              <span className={s.duration}>{service.duration} นาที</span>
+              <span className={s.price}>{service.price !== null ? '฿' + service.price.toLocaleString('th-TH') : 'สอบถาม'}</span>
+              <ArrowUpRight size={17} aria-hidden="true" />
+            </>
+          )
+          return (
+            <li key={service.id}>
+              {service.is_bookable ? (
+                <button type="button" className={s.row} onClick={() => book(service.id)}>
+                  <span className="sr-only">จอง </span>{details}
+                </button>
+              ) : (
+                <a href={SHOP.line} className={s.row} target="_blank" rel="noopener noreferrer">
+                  {details}
+                </a>
+              )}
+            </li>
+          )
+        })}
       </ol>
-      <div className="mt-6 flex flex-wrap gap-3">
+      <div className={s.actions}>
         {services.length > LIMIT && (
-          <button
-            type="button"
-            onClick={() => setExpanded((v) => !v)}
-            className="min-h-11 rounded-full border border-[#2a2017]/20 px-5 text-sm text-[var(--nt-ink)] transition-colors hover:border-[var(--nt-ink)]"
-          >
-            {expanded ? 'ย่อเมนู' : `ดูบริการทั้งหมด (${services.length})`}
+          <button type="button" aria-controls="treatments" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+            {expanded ? 'ย่อเมนู' : 'ดูบริการทั้งหมด (' + services.length + ')'} <ChevronDown size={16} />
           </button>
         )}
-        <button
-          type="button"
-          onClick={openAll}
-          className="min-h-11 rounded-full px-5 text-sm text-[var(--nt-ink-2)] underline-offset-4 hover:text-[var(--nt-ink)] hover:underline"
-        >
-          เลือกหลายบริการพร้อมกัน →
-        </button>
+        <button type="button" onClick={openAll}>เลือกหลายบริการ <ArrowUpRight size={16} /></button>
       </div>
     </div>
   )

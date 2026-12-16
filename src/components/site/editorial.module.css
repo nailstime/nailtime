@@ -40,7 +40,12 @@
 .sectionHeading p,.menuGrid p,.ritualCopy>p { font-size:14px; line-height:1.9; color:var(--nt-ink-2); }
 .sectionHeading { display:flex; justify-content:space-between; align-items:end; gap:30px; padding:34px 0 42px; }
 .sectionHeading .textLink { margin-top:20px; }
-.gallery { padding:12px 0 38px; }
+.works { padding-block:38px 44px; }
+.works .sectionLabel { padding-bottom:18px; }
+.works .sectionTitle { font-size:clamp(34px,3.45vw,50px); }
+.works .sectionHeading { padding:24px 0 28px; gap:14px; }
+.works .textLink { margin-top:10px; }
+.gallery { padding:0 0 22px; }
 .gallery button { border-radius:2px; }
 .galleryFoot { border-top:1px solid #e7dfe2; padding-top:22px; color:var(--nt-ink-2); }
 .ritual { display:grid; grid-template-columns:1fr 1fr; background:#f8f6f5; }
@@ -55,14 +60,18 @@
 .ritualStep>svg { margin-left:auto; }
 .ritualStep h3 { font-family:var(--font-fraunces),serif; font-size:25px; font-weight:400; }
 .ritualStep p { font-size:12px; color:var(--nt-ink-2); margin-top:6px; }
-.menuGrid { display:grid; grid-template-columns:1fr 1.15fr; gap:5vw; padding-top:38px; }
-.menuGrid>div:first-child>p { margin:18px 0; }
+.menuGrid { display:grid; grid-template-columns:38% 1fr; align-items:start; gap:6vw; padding-top:36px; }
+.menuIntro h2 { font-size:clamp(34px,3.25vw,52px); }
+.menuIntro em { color:var(--nt-accent); }
+.menuIntro p { margin:18px 0 4px; }
+.menuImage { position:relative; margin-top:26px; height:clamp(208px,16vw,270px); border-radius:0 84px 0 0; overflow:hidden; }
+.menuImage img { object-fit:cover; object-position:85% 50%; }
+@media(min-width:761px) and (min-height:720px) { .menuIntro { position:sticky; top:96px; } }
 .booking { padding:36px 7vw 48px; background:#fffdfa; }
 .bookingHeading { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:22px; flex-wrap:wrap; }
-.bookingHeading h2 { font:500 clamp(23px,6.6vw,42px)/1.35 var(--font-thai-soft),var(--font-nt-body),sans-serif; text-wrap:balance; }
+.bookingHeading h2 { font:400 clamp(22px,calc(18px + 1.1vw),36px)/1.45 var(--font-nt-body),sans-serif; text-wrap:balance; }
 .bookingHeading em { font-style:normal; color:var(--nt-accent); white-space:nowrap; }
 .bookingHeading a { display:inline-flex; align-items:center; gap:8px; color:var(--nt-accent); font-size:14px; border-bottom:1px solid #b28c9b; padding-bottom:4px; }
-.mobileBooking { display:none; }
 @media(min-width:1600px) { .hero { max-width:1700px; margin-inline:auto; } }
 @media(max-width:1050px) { .heroTitle { font-size:8.8vw; } .heroVisual { margin-left:12px; } .heroBottom { gap:15px; } .heroFoot>span:nth-child(2) { display:none; } }
 @media(max-width:760px) {
@@ -75,7 +84,6 @@
  .sectionHeading { flex-direction:column; align-items:start; gap:12px; padding:22px 0 26px; } .sectionHeading p { font-size:13px; } .gallery { padding:12px 0 32px; } .galleryFoot { font-size:8px; letter-spacing:.5px; }
  .ritual { grid-template-columns:1fr; } .ritualVisual { min-height:clamp(290px,88vw,395px); } .ritualCopy { padding:32px 22px; } .ritualStamp { font-size:38px; left:22px; }
  .menuGrid { grid-template-columns:1fr; gap:24px; padding-top:26px; } .booking { padding:30px 6vw; } .bookingHeading a { font-size:12px; }
- .mobileBooking { position:fixed; bottom:max(14px,env(safe-area-inset-bottom)); right:20px; left:20px; z-index:45; display:flex; align-items:center; justify-content:space-between; background:#762d43; color:white; border:1px solid #9e6172; padding:15px 22px; font-size:14px; box-shadow:0 5px 25px #40232c26; }
 }
 @media(prefers-reduced-motion:reduce) { .page *, .page *::before,.page *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
 
@@ -142,15 +150,18 @@
 
 
 
-.collectionGrid { display:grid; grid-template-columns:repeat(4,1fr); grid-auto-rows:clamp(170px,17vw,260px); gap:14px; }
+.collectionGrid { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); grid-auto-rows:clamp(162px,min(17vw,25svh),238px); gap:12px; }
 .collectionGrid button { position:relative; overflow:hidden; cursor:zoom-in; }
-.collectionGrid button:first-child { grid-column:span 2; grid-row:span 3; }
-.collectionGrid button:nth-child(4) { grid-column:span 2; }
+@media(min-width:768px) {
+  .collectionGrid button { grid-column:span 2; }
+  .collectionGrid button:first-child { grid-row:span 2; }
+  .collectionGrid button:first-child,.collectionGrid button:nth-child(n+5) { grid-column:span 3; }
+}
 .collectionGrid img { object-fit:cover; transition:transform .75s ease; }
 .collectionGrid button:hover img { transform:scale(1.055); }
-.collectionGrid span { position:absolute; inset:auto 0 0; padding:48px 16px 14px; background:linear-gradient(transparent,#29101cbb); text-align:left; color:white; font:italic 300 clamp(17px,1.6vw,24px) var(--font-fraunces),serif; }
+.collectionGrid span { position:absolute; inset:auto 0 0; padding:48px 16px 14px; background:linear-gradient(transparent,#29101cbb); text-align:left; color:white; font:italic 300 clamp(16px,1.35vw,21px) var(--font-fraunces),serif; }
 .collectionGrid small { font:11px var(--font-montserrat); margin-right:6px; }
-.collectionGrid button:first-child span { font-size:clamp(26px,3vw,50px); padding:80px 6% 5%; }
+.collectionGrid button:first-child span { font-size:clamp(24px,2.1vw,36px); padding:80px 6% 5%; }
 .lookCaption { display:flex; align-items:center; justify-content:space-between; gap:10px; color:white; margin-top:12px; font:italic 22px var(--font-fraunces),serif; }
 .lookCaption a { background:#fff8f2; color:#542838; padding:12px 20px; font:500 14px var(--font-nt-body),sans-serif; }
 .offer { background:#42252e; padding:48px 6vw; }
@@ -173,9 +184,9 @@
  .offerForm form { max-width:none; }
 }
 @media(max-width:767px) {
- .collectionGrid { grid-template-columns:repeat(2,1fr); grid-auto-rows:42vw; gap:9px; }
- .collectionGrid button:first-child { grid-row:span 2; }
- .collectionGrid span { padding:32px 8px 10px; font-size:15px; }
+ .collectionGrid { grid-template-columns:repeat(2,1fr); grid-auto-rows:min(42vw,245px); gap:9px; }
+ .works .sectionTitle { font-size:clamp(30px,8vw,38px); }
+ .collectionGrid span,.collectionGrid button:first-child span { padding:32px 8px 10px; font-size:15px; }
  .collectionGrid small { display:none; }
  .lookCaption { font-size:18px; }
  .lookCaption a { padding:12px; }
@@ -185,4 +196,13 @@
  .giftValue strong { font-size:44px; }
  .giftText p { font-size:13px; }
  .offerForm { width:100%; }
+}
+
+@media(max-width:760px) {
+  .menuIntro { position:relative; isolation:isolate; padding:24px 16px 12px; }
+  .menuIntro .sectionTitle { font-size:clamp(26px,6.8vw,36px); }
+  .menuImage { position:absolute; inset:0; z-index:-1; margin:0; height:auto; border-radius:0 44px 0 0; background:#faf5ed; }
+  .menuImage img { object-position:50% 50%; mask-image:linear-gradient(90deg,transparent 10%,#0003 53%,black 92%); }
+  .menuIntro p { font-size:12px; max-width:70%; margin-top:18px; line-height:1.6; color:#4e343c; }
+  .menuIntro .textLink { gap:6px; min-height:35px; }
 }

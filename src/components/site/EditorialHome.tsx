@@ -1,3 +1,4 @@
+import { FloatingCTA } from '../layout/FloatingCTA'
 import { BookingChoice, BookingLink } from './BookingChoice'
 import { StudioBrand } from './Brand'
 import Image from 'next/image'
@@ -5,6 +6,7 @@ import Link from 'next/link'
 import { ArrowUpRight, ArrowUp, Plus } from 'lucide-react'
 import { SiteNav } from './SiteNav'
 import { StoryHero } from './StoryHero'
+import { CustomerReviews } from './CustomerReviews'
 import { WorksGallery } from './WorksGallery'
 import { ServiceMenu } from './ServiceMenu'
 import { HomeBookingBar } from '../booking/HomeBookingBar'
@@ -15,7 +17,7 @@ import { EditorialMotion, ScrollProgress } from './EditorialMotion'
 import base from './site.module.css'
 import s from './editorial.module.css'
 
-type Service = { id: string; name: string; description: string | null; duration: number; price: number | null }
+type Service = { id: string; name: string; description: string | null; duration: number; price: number | null; is_bookable: boolean }
 
 export function EditorialHome({ services }: { services: Service[] }) {
   return (
@@ -62,15 +64,27 @@ export function EditorialHome({ services }: { services: Service[] }) {
 
         <section id="menu" className={s.menu}>
           <div className={s.sectionLabel}><span>05 — THE TREATMENT MENU</span><span>A MOMENT WELL SPENT.</span></div>
-          <div className={s.menuGrid}><div><h2 className={s.sectionTitle}>A little care.<br /><em>A lovely change.</em></h2><p>เลือกบริการที่ต้องการ แล้วเลือกวันและเวลา<br />ราคาขึ้นอยู่กับความยาวเล็บและรายละเอียดลาย</p><a className={s.textLink} href={SHOP.line} target="_blank" rel="noopener noreferrer">ปรึกษาลายที่ชอบทาง LINE <ArrowUpRight size={17} /></a></div><ServiceMenu services={services} /></div>
+          <div className={s.menuGrid}>
+            <div className={s.menuIntro}>
+              <h2 className={s.sectionTitle}>A little care.<br /><em>A lovely change.</em></h2>
+              <div className={s.menuImage}>
+                <Image src="/images/hero2.webp" fill sizes="(max-width: 760px) 90vw, 430px" alt="ตัวอย่างเล็บโทนนู้ดและชมพูมุกของ Nail Time" />
+              </div>
+              <p>เลือกบริการที่ชอบ แล้วเลือกวันและเวลา<br />ราคาขึ้นอยู่กับความยาวเล็บและรายละเอียดลาย</p>
+              <a className={s.textLink} href={SHOP.line} target="_blank" rel="noopener noreferrer">ปรึกษาลายที่ชอบทาง LINE <ArrowUpRight size={16} /></a>
+            </div>
+            <ServiceMenu services={services} />
+          </div>
         </section>
+
+        <CustomerReviews />
 
         <section className={s.visit} aria-labelledby="visit-title">
           <div className={s.visitArt} aria-hidden="true">
             <Image src="/hero/ivory.webp" alt="" fill sizes="(max-width: 760px) 100vw, 65vw" />
           </div>
           <div className={s.visitHeadline}>
-            <span>06 &nbsp; — &nbsp; SEE YOU AT THE STUDIO</span>
+            <span>07 &nbsp; — &nbsp; SEE YOU AT THE STUDIO</span>
             <h2 id="visit-title">Your next<br /><em>happy place.</em></h2>
             <div className={s.visitActions}>
               <BookingLink>จองคิว <ArrowUpRight size={18} /></BookingLink>
@@ -111,6 +125,7 @@ export function EditorialHome({ services }: { services: Service[] }) {
           <a href="#top">กลับขึ้นด้านบน <ArrowUp size={15} /></a>
         </div>
       </footer>
+      <FloatingCTA />
       </BookingChoice>
     </div>
   )

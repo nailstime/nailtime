@@ -17,22 +17,45 @@ export async function GET(request: Request) {
 
   try {
     supabase = createAdminClient()
-  } catch (error) {
-    return NextResponse.json({ error: (error as Error).message }, { status: 500 })
+  } catch {
+    // Explicit local preview only. Never forward cookies, personal data or writes.
+    if (process.env.NODE_ENV === 'development' && process.env.NAILTIME_PREVIEW_SLOTS === '1') {
+      const params = new URLSearchParams({ date })
+      if (serviceIds) params.set('service_ids', serviceIds)
+      else if (serviceId) params.set('service_id', serviceId)
+      if (showAll) params.set('show_all', '1')
+      try {
+        const result = await fetch('https://nailtimebytt.com/api/slots?' + params, {
+          cache: 'no-store', signal: AbortSignal.timeout(10000), redirect: 'error',
+        })
+        if (result.ok) {
+          const slots = await result.json()
+          if (Array.isArray(slots)) {
+            return NextResponse.json(slots, { headers: { 'X-Slots-Preview': '1', 'Cache-Control': 'no-store' } })
+          }
+        }
+      } catch {
+        // A failed lookup is not an empty booking calendar.
+      }
+    }
+    return NextResponse.json({ error: 'Availability unavailable' }, { status: 503 })
   }
 
   if (serviceIds) {
     const ids = serviceIds.split(',').map(id => id.trim()).filter(Boolean)
     if (showAll) {
       // Compute total duration for the selected services, then return all slots
-      const { data: services } = await supabase
+      const { data: services, error: servicesError } = await supabase
         .from('services')
         .select('duration')
         .in('id', ids)
         .eq('is_active', true)
         .eq('is_bookable', true)
-      const totalDuration = (services ?? []).reduce((sum: number, s: { duration: number }) => sum + s.duration, 0)
-      const { data, error } = await getAllSlotsWithAvailability(supabase, date, totalDuration || 60)
+      if (servicesError || !services?.length || services.length !== new Set(ids).size) {
+        return NextResponse.json({ error: 'Cannot load selected services' }, { status: 503 })
+      }
+      const totalDuration = services.reduce((sum: number, s: { duration: number }) => sum + s.duration, 0)
+      const { data, error } = await getAllSlotsWithAvailability(supabase, date, totalDuration)
       if (error) return NextResponse.json({ error: error.message }, { status: 500 })
       return NextResponse.json(data)
     }

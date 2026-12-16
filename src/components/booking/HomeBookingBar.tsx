@@ -1,4 +1,5 @@
 'use client'
+import { loadSlots } from '@/lib/booking/loadSlots'
 import { useEffect, useMemo, useState } from 'react'
 import { BookingLink } from '../site/BookingChoice'
 import { ArrowUpRight, Check, ChevronDown } from 'lucide-react'
@@ -78,6 +79,8 @@ export function HomeBookingBar() {
     }
     setOpenPanel(panel)
   }
+  const [slotsFailed, setSlotsFailed] = useState(false)
+  const [retry, setRetry] = useState(0)
   const [loadingSlots, setLoadingSlots] = useState(false)
   const [mounted, setMounted] = useState(false)
 
@@ -144,16 +147,21 @@ export function HomeBookingBar() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoadingSlots(true)
 
-    fetch(`/api/slots?${params.toString()}`, { signal: controller.signal })
-      .then(res => res.json())
-      .then(data => setSlots(Array.isArray(data) ? data : []))
-      .catch(error => {
-        if (error.name !== 'AbortError') setSlots([])
+    loadSlots<Slot>(params, controller.signal)
+      .then(({ slots }) => {
+        if (controller.signal.aborted) return
+        setSlotsFailed(false)
+        setSlots(slots)
       })
-      .finally(() => setLoadingSlots(false))
+      .catch(() => {
+        if (controller.signal.aborted) return
+        setSlots([])
+        setSlotsFailed(true)
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoadingSlots(false) })
 
     return () => controller.abort()
-  }, [mounted, selectedDate, selectedServiceIds])
+  }, [mounted, selectedDate, selectedServiceIds, retry])
 
   function toggleService(id: string) {
     setSelectedSlot(null)
@@ -279,6 +287,11 @@ export function HomeBookingBar() {
             <div className={`absolute left-0 right-0 ${dropDir === 'up' ? 'bottom-full mb-2' : 'top-full mt-2'} z-40 max-h-[70svh] overflow-y-auto rounded-2xl border border-sand/20 bg-white p-3 shadow-xl md:left-4 md:right-4 md:max-h-80`}>
               {loadingSlots ? (
                 <p className="py-6 text-center text-sm text-site-gray">กำลังโหลดเวลา...</p>
+              ) : slotsFailed ? (
+                <div role="alert" className="py-5 text-center text-sm">
+                  โหลดเวลาว่างไม่สำเร็จ
+                  <button type="button" className="block mx-auto mt-2 underline" onClick={() => setRetry(n => n + 1)}>ลองอีกครั้ง</button>
+                </div>
               ) : slots.length === 0 ? (
                 <p className="py-6 text-center text-sm text-site-gray">ไม่มีเวลาที่พอสำหรับบริการที่เลือก</p>
               ) : (

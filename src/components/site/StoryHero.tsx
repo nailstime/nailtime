@@ -8,11 +8,28 @@ import { SHADES } from './data'
 import s from './story.module.css'
 import { StudioBrand } from './Brand'
 
-const chapters = ['Time', 'Pause', 'Beauty', 'Craft', 'Your time']
-// Scroll stops map to seconds in the Ivory edit. Leave the brush sweep clear of type.
-const seconds = [0, 4.6, 7.95, 9.7, 11.95]
+// Each still has a scroll interval. Give the cap lift and the final hand more room.
+const chapters = [
+  { label: 'Time', time: 0, start: 0, end: .015 },
+  { label: 'Pause', time: 4.6, start: .295, end: .35 },
+  { label: 'Beauty', time: 7.1, start: .54, end: .575 },
+  { label: 'Craft', time: 9.7, start: .755, end: .79 },
+  { label: 'Your time', time: 11.95, start: .945, end: 1 },
+]
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 const ease = (v: number) => { const t = clamp(v); return t * t * (3 - 2 * t) }
+
+function chapterPosition(scroll: number) {
+  const next = chapters.findIndex(chapter => scroll < chapter.start)
+  if (next < 0) return chapters.length - 1
+  const previous = chapters[next - 1]
+  const t = clamp((scroll - previous.end) / (chapters[next].start - previous.end))
+  // Short acceleration ramps keep the middle of the brush sweep at a steady speed.
+  const ramp = .14
+  const edge = Math.min(t, 1 - t)
+  const offset = (edge < ramp ? edge * edge / (2 * ramp) : edge - ramp / 2) / (1 - ramp)
+  return next - 1 + (t < .5 ? offset : 1 - offset)
+}
 const BookButton = () => <a href="#reserve" className={s.book}>จองคิว <ArrowUpRight size={15} /></a>
 
 export function StoryHero({ children }: { children: React.ReactNode }) {
@@ -58,7 +75,8 @@ export function StoryHero({ children }: { children: React.ReactNode }) {
       runway.toggleAttribute('data-glow', !media.matches && distance >= hold * .42)
       const height = film.parentElement!.offsetHeight
       const travel = Math.max(1, el.offsetHeight - height - 68)
-      const position = media.matches ? 0 : 4 * clamp(1 - (remaining - height) / travel)
+      const scroll = media.matches ? 0 : clamp(1 - (remaining - height) / travel)
+      const position = chapterPosition(scroll)
       const index = Math.round(position)
       // Move the final frame from its viewport crop to the studio's own photo slot.
       const progress = media.matches ? 1 : clamp(1 - remaining / height)
@@ -86,14 +104,14 @@ export function StoryHero({ children }: { children: React.ReactNode }) {
       if (current !== index) { current = index; setActive(index) }
       const from = Math.min(3, Math.floor(position))
       const fraction = clamp(position - from)
-      desired = seconds[from] + (seconds[from+1] - seconds[from]) * fraction
+      desired = chapters[from].time + (chapters[from + 1].time - chapters[from].time) * fraction
       seek()
       el.style.setProperty('--glint', String(1 - ease(position * 3)))
-      el.style.setProperty('--progress', String(position / 4))
+      el.style.setProperty('--progress', String(scroll))
       el.style.setProperty('--wash', String(1 - ease((position - 1.2) * 2) + ease((position - 2.2) * 2)))
-      const morph = ease((position - 1.95) * 5)
-      el.style.setProperty('--happiness', String(morph))
-      el.style.setProperty('--beauty', String(1 - morph))
+      // Keep the held frame legible before the second word fades in.
+      el.style.setProperty('--happiness', String(ease((position - 2.11) / .12)))
+      el.style.setProperty('--beauty', String(1 - ease((position - 2.01) / .11)))
       panels.forEach((panel, i) => {
         const distance = position - i
         const opacity = i === 4 && !media.matches
@@ -133,7 +151,9 @@ export function StoryHero({ children }: { children: React.ReactNode }) {
   const goTo = (index: number) => {
     const el = root.current, stage = video.current?.parentElement
     if (!el || !stage) return
-    window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top + (el.offsetHeight - stage.offsetHeight - 68) * index / 4, behavior:'smooth' })
+    const { start, end } = chapters[index]
+    const stop = index === 0 ? 0 : (start + end) / 2
+    window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top + (el.offsetHeight - stage.offsetHeight - 68) * stop, behavior:'smooth' })
   }
 
   return <>
@@ -183,7 +203,7 @@ export function StoryHero({ children }: { children: React.ReactNode }) {
 
       <div className={s.bottomline}>
         <span className={s.scrollHint}>SCROLL TO FEEL <ArrowDown size={12} /></span>
-        <nav aria-label="ฉากในเรื่องราว" className={s.chapters}>{chapters.map((label, i) => <button key={label} onClick={() => goTo(i)} aria-current={active === i ? 'step' : undefined} aria-label={`ฉาก ${i + 1}: ${label}`}><span>0{i + 1}</span><span>{label}</span></button>)}</nav>
+        <nav aria-label="ฉากในเรื่องราว" className={s.chapters}>{chapters.map(({ label }, i) => <button key={label} onClick={() => goTo(i)} aria-current={active === i ? 'step' : undefined} aria-label={`ฉาก ${i + 1}: ${label}`}><span>0{i + 1}</span><span>{label}</span></button>)}</nav>
       </div>
       <div className={s.progress} />
     </div>

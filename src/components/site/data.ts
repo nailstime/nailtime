@@ -34,23 +34,16 @@ export const FINISH_OPTIONS: { id: Finish; th: string; en: string }[] = [
   { id: 'chrome', th: 'ออโรร่า', en: 'Aurora' },
 ]
 
+// Excerpts from the seven customer screenshots. Facebook recommendations have no star rating.
 export const REVIEWS = [
-  {
-    name: 'คุณนุ่น',
-    date: 'เมษายน 2026',
-    text: 'ทำเล็บสวยมากค่ะ ช่างใจเย็น พูดคุยง่าย สีออกมาตรงใจเลย ครั้งหน้าจะมาอีกแน่นอน',
-  },
-  {
-    name: 'คุณแอน',
-    date: 'มีนาคม 2026',
-    text: 'ร้านสะอาดมาก อุปกรณ์ใหม่เอี่ยม เล็บอยู่ทนมากกว่า 3 สัปดาห์ ไม่หลุดเลยค่ะ แนะนำเลย',
-  },
-  {
-    name: 'คุณฝน',
-    date: 'กุมภาพันธ์ 2026',
-    text: 'มาทำทั้งมือและเท้า ช่างฝีมือดีมาก ลายที่ขอมาออกมาสวยเกินคาด ประทับใจมากๆ ค่ะ',
-  },
-]
+  { name: 'Atth Chan', source: 'Google Maps', text: 'ร้านสะอาด งานละเอียดติดทน เคลือบเจลให้ด้วย' },
+  { name: 'Nattharika Chueasawathi', source: 'Facebook', text: 'ปีใหม่นี้เล็บแดงไปเลยค่ะ สวยถูกใจ100/10ค่ะ💅😁😍' },
+  { name: 'Eakachai Poom', source: 'Google Maps', text: 'ของที่ใช้ให้ลูกค้าดีมาก ทำทนทาน คุ้มค่าเกินราคาครับ' },
+  { name: 'Malee Kaewtumka', source: 'Google Maps', text: 'ต่อขนตามาสวยถูกใจ ทางร้านบริการดีมากๆ' },
+  { name: 'อยู่ภายในจัยเป็นหมื่นล้านคำ บอกให้เทอฟังไม่ได้ซักคำ', source: 'Facebook', text: 'ใส่ใจรายละเอียด ในการทำทุกขั้นตอน คุณแม่ถูกใจสิ่งนี้💛💚' },
+  { name: 'Thanaporn Keawthong', source: 'Google Maps', text: 'สวย ทน ถูกใจจ' },
+  { name: 'yuwatada virojwattanakun', source: 'Google Maps', text: 'ทำดี สีเยอะ เม้ากับช่างเพลินจนลืมกลับบ้าน' },
+] as const
 
 export const PILLARS = [
   { jp: 'ケア', en: 'Nail Care', th: 'ดูแลเล็บมือเท้าครบครัน ทำความสะอาด ตกแต่งผิว ก่อนลงสีทุกครั้ง' },

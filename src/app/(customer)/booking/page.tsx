@@ -1,4 +1,5 @@
 'use client'
+import { loadSlots } from '@/lib/booking/loadSlots'
 import { Suspense, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useSearchParams, useRouter } from 'next/navigation'
@@ -59,6 +60,9 @@ function BookingContent() {
   ].filter(Boolean).join(' / ')
   const [form, setForm] = useState({ name: '', phone: '', lineId: '', note: inspiration })
   const [loading, setLoading] = useState(false)
+  const [preview, setPreview] = useState(false)
+  const [slotsFailed, setSlotsFailed] = useState(false)
+  const [retry, setRetry] = useState(0)
   const [slotsLoading, setSlotsLoading] = useState(false)
   const [error, setError] = useState('')
   const [userProfile, setUserProfile] = useState<{ full_name: string | null; phone: string | null } | null>(null)
@@ -100,17 +104,20 @@ function BookingContent() {
     setSelectedDate(date)
 
     const params = new URLSearchParams({ date, service_ids: serviceIds.join(',') })
-    fetch(`/api/slots?${params.toString()}`)
-      .then(res => res.json())
-      .then(data => {
-        if (!Array.isArray(data)) return
-        setSlots(data)
-        const slot = data.find((item: SlotRow) => item.id === slotId)
+    const controller = new AbortController()
+    loadSlots<SlotRow>(params, controller.signal)
+      .then(({ slots, preview }) => {
+        if (controller.signal.aborted) return
+        setPreview(preview)
+        setSlots(slots)
+        const slot = slots.find(item => item.id === slotId && item.available > 0)
         if (slot) {
           setSelectedSlot(slot)
           setStep(3)
-        }
+        } else showSlots(date)
       })
+      .catch(() => { if (!controller.signal.aborted) showSlots(date) })
+    return () => controller.abort()
   }, [searchParams])
 
   function showSlots(date: string) {
@@ -129,11 +136,16 @@ function BookingContent() {
       controller = new AbortController()
       const { signal } = controller
       try {
-        const res = await fetch('/api/slots?' + params, { signal })
-        const data = await res.json()
-        if (!signal.aborted) setSlots(Array.isArray(data) ? data : [])
+        const result = await loadSlots<SlotRow>(params, signal)
+        if (signal.aborted) return
+        setSlots(result.slots)
+        setPreview(result.preview)
+        setSlotsFailed(false)
       } catch {
-        if (!signal.aborted) setSlots([])
+        if (!signal.aborted) {
+          setSlots([])
+          setSlotsFailed(true)
+        }
       } finally {
         if (!signal.aborted) setSlotsLoading(false)
       }
@@ -148,9 +160,10 @@ function BookingContent() {
       .subscribe()
 
     return () => { controller?.abort(); supabase.removeChannel(channel) }
-  }, [step, selectedDate, selectedServiceIds, supabase])
+  }, [step, selectedDate, selectedServiceIds, supabase, retry])
 
   async function handleSubmit() {
+    if (preview) return
     setLoading(true)
     setError('')
     const payload: Record<string, string> = {
@@ -217,6 +230,9 @@ function BookingContent() {
               </li>
             ))}
           </ol>
+          {preview && step >= 2 && (
+            <p className="mb-5 text-sm text-[var(--color-sand)]">โหมดทดสอบ · แสดงเวลาจากเว็บจริง ยืนยันการจองในเครื่องไม่ได้</p>
+          )}
           {inspiration && step < 3 && (
             <div className={styles.inspiration}>
               {collection && <Image src={'/images/portfolio/' + work + '.webp'} alt={collection} width={50} height={58} />}
@@ -300,9 +316,14 @@ function BookingContent() {
                   <div key={i} className="bg-white rounded-sm h-20 animate-pulse border border-[var(--color-sand)]/10" />
                 ))}
               </div>
+            ) : slotsFailed ? (
+              <div role="alert" className="text-center py-12">
+                <p>โหลดเวลาว่างไม่สำเร็จ กรุณาลองอีกครั้ง</p>
+                <button className="mt-3 underline" onClick={() => { setSlotsLoading(true); setRetry(n => n + 1) }}>ลองอีกครั้ง</button>
+              </div>
             ) : slots.length === 0 ? (
               <div className="text-center py-16">
-                <p className="text-[var(--color-site-gray)] text-sm">ไม่มีเวลาว่างในวันนี้</p>
+                <p className="text-[var(--color-site-gray)] text-sm">ไม่มีเวลาว่างต่อเนื่อง {totalDuration} นาทีในวันที่เลือก</p>
                 <button onClick={() => setStep(1)} className="text-[var(--color-sand)] text-sm mt-2 hover:underline">เลือกวันอื่น</button>
               </div>
             ) : (
@@ -381,7 +402,7 @@ function BookingContent() {
 
               {error && <p className="text-red-500 text-xs">{error}</p>}
 
-              <button onClick={handleSubmit} disabled={loading || !form.name || !form.phone}
+              <button onClick={handleSubmit} disabled={preview || loading || !form.name || !form.phone}
                 className="w-full bg-[var(--color-sand)] text-white text-base font-medium py-3.5 hover:bg-[var(--color-sand-dark)] transition-all disabled:opacity-50 mt-2">
                 {loading ? 'กำลังยืนยัน...' : 'ยืนยันการจอง'}
               </button>

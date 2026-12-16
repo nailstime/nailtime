@@ -25,10 +25,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HomePage() {
   const supabase = await createClient()
   const { data } = await supabase.from('services')
-    .select('id, name, description, duration, price')
+    .select('id, name, description, duration, price, is_bookable')
     .eq('is_active', true).order('sort_order')
   const services = (data ?? []) as {
-    id: string; name: string; description: string | null; duration: number; price: number | null
+    id: string; name: string; description: string | null; duration: number; price: number | null; is_bookable: boolean
   }[]
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
