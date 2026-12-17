@@ -6,12 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { BookingLink } from '../site/BookingChoice'
 import { ArrowUpRight, Check, ChevronDown } from 'lucide-react'
 
-type Service = {
-  id: string
-  name: string
-  duration: number
-  price: number | null
-}
+import { ServiceGroups, useWebServices } from '@/components/booking/ServiceGroups'
 
 type Slot = {
   id: string
@@ -46,7 +41,7 @@ function StepNumber({ step, current }: { step: number; current: number }) {
 export function HomeBookingBar() {
   const { isClosed } = useClosures()
   const dates = useMemo(() => bookingDates(), [])
-  const [services, setServices] = useState<Service[]>([])
+  const { services, message: catalogMessage } = useWebServices()
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([])
   const [selectedDate, setSelectedDate] = useState('')
   const [slots, setSlots] = useState<Slot[]>([])
@@ -104,14 +99,6 @@ export function HomeBookingBar() {
     }
   }, [])
 
-  useEffect(() => {
-    if (!mounted) return
-
-    fetch('/api/services')
-      .then(res => res.json())
-      .then(data => setServices(Array.isArray(data) ? data : []))
-      .catch(() => setServices([]))
-  }, [mounted])
 
   useEffect(() => {
     if (!mounted) return
@@ -179,8 +166,8 @@ export function HomeBookingBar() {
 
           {openPanel === 'services' && (
             <div className={`absolute left-0 right-0 ${dropDir === 'up' ? 'bottom-full mb-2' : 'top-full mt-2'} z-40 max-h-[70svh] overflow-y-auto rounded-2xl border border-sand/20 bg-white p-2 shadow-xl md:left-4 md:right-4 md:max-h-80`}>
-              {services.length === 0 && <p className="p-3 text-sm">ยังไม่มีรายการบริการ <BookingLink className="underline" href="/booking">ไปหน้าจองคิว</BookingLink></p>}
-              {services.map(service => {
+              {catalogMessage && <p role="status" className="p-3 text-sm">{catalogMessage}</p>}
+              <ServiceGroups services={services} selected={selectedServiceIds}>{service => {
                 const selected = selectedServiceIds.includes(service.id)
                 return (
                   <button
@@ -198,7 +185,7 @@ export function HomeBookingBar() {
                     </span>
                   </button>
                 )
-              })}
+              }}</ServiceGroups>
               {selectedServiceIds.length > 0 && (
                 <button type="button" onClick={() => setOpenPanel('date')}
                   className="sticky bottom-0 mt-2 w-full cursor-pointer rounded-xl bg-[#762d43] py-3 text-sm text-white">

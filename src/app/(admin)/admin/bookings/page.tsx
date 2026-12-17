@@ -55,7 +55,7 @@ export default async function AdminBookingsPage() {
 
     supabase
       .from('services')
-      .select('id, name, duration')
+      .select('id, name, duration, web_visible, is_bookable')
       .eq('is_active', true)
       .order('name'),
   ])

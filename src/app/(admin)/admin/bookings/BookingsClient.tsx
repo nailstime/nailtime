@@ -27,7 +27,7 @@ type Booking = {
   profiles: { full_name: string; phone: string } | null
 }
 
-type Service = { id: string; name: string; duration: number }
+type Service = { id: string; name: string; duration: number; web_visible: boolean; is_bookable: boolean }
 type DetailCell = { slot: Slot; bookings: Booking[] }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -791,7 +791,7 @@ export default function BookingsClient({
                 <label className="text-xs text-site-gray mb-1 block">บริการ</label>
                 <select value={form.serviceId} onChange={e => setForm(f => ({ ...f, serviceId: e.target.value }))}
                   className="w-full text-sm border border-sand/30 rounded-xl px-3 py-2 outline-none focus:border-sand bg-white">
-                  {services.map(s => <option key={s.id} value={s.id}>{s.name} ({s.duration} นาที)</option>)}
+                  {services.map(s => <option key={s.id} value={s.id}>{s.name} ({s.duration} นาที){!s.web_visible ? ' · ซ่อนจากเว็บ' : !s.is_bookable ? ' · จองผ่านพนักงาน' : ''}</option>)}
                 </select>
               </div>
               <div>

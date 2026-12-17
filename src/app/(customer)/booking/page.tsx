@@ -13,7 +13,7 @@ import { SHADES, FINISH_OPTIONS, COLLECTIONS } from '@/components/site/data'
 import { StudioBrand, HeaderBrand } from '@/components/site/Brand'
 import styles from './booking.module.css'
 
-type Service = { id: string; name: string; name_en: string | null; duration: number; price: number | null }
+import { ServiceGroups, useWebServices } from '@/components/booking/ServiceGroups'
 type SlotRow = { id: string; slot_date: string; start_time: string; end_time: string; capacity: number; available: number }
 
 const STEPS = ['บริการ', 'วันที่', 'เวลา', 'ข้อมูล']
@@ -30,7 +30,7 @@ function formatTime(t: string) {
 function BookingContent() {
   const searchParams = useSearchParams()
   const [step, setStep] = useState(0)
-  const [services, setServices] = useState<Service[]>([])
+  const { services, message: catalogMessage } = useWebServices()
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([])
   const [selectedDate, setSelectedDate] = useState<string>('')
   const [slots, setSlots] = useState<SlotRow[]>([])
@@ -65,8 +65,6 @@ function BookingContent() {
   const totalDuration = selectedServices.reduce((total, service) => total + service.duration, 0)
 
   useEffect(() => {
-    supabase.from('services').select('id, name, name_en, duration, price').eq('is_active', true).eq('is_bookable', true).order('sort_order')
-      .then(({ data }) => { if (data) setServices(data) })
 
     supabase.auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return
@@ -83,7 +81,7 @@ function BookingContent() {
     const date = searchParams.get('date')
     const slotId = searchParams.get('slot')
 
-    if (serviceIds.length === 0 || !date || !slotId) return
+    if (!serviceIds.length || !date || !slotId || !serviceIds.every(id => services.some(s => s.id === id))) return
 
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelectedServiceIds(serviceIds)
@@ -104,7 +102,7 @@ function BookingContent() {
       })
       .catch(() => { if (!controller.signal.aborted) showSlots(date) })
     return () => controller.abort()
-  }, [searchParams])
+  }, [searchParams, services])
 
   function showSlots(date: string) {
     setSelectedDate(date)
@@ -233,7 +231,8 @@ function BookingContent() {
             <h2 className="text-xl font-bold text-[var(--color-site-dark)] mb-6">เลือกบริการ</h2>
             <p className={styles.hint}>เลือกได้มากกว่า 1 บริการ</p>
             <div className={styles.services}>
-              {services.map(s => {
+              {catalogMessage && <p role="status" className="p-3 text-sm">{catalogMessage}</p>}
+              <ServiceGroups services={services} selected={selectedServiceIds}>{s => {
                 const selected = selectedServiceIds.includes(s.id)
                 return (
                 <button key={s.id} aria-pressed={selected} onClick={() => {
@@ -250,7 +249,7 @@ function BookingContent() {
                     {selected ? <Check size={18} /> : <Plus size={18} />}
                   </div>
                 </button>
-              )})}
+              )}}</ServiceGroups>
             </div>
             <div className={styles.next}>
               <span aria-live="polite">{selectedServices.length} บริการ · {totalDuration} นาที</span>

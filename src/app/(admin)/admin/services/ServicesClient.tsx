@@ -1,9 +1,18 @@
 'use client'
 import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronDown, ChevronUp, Edit2, Plus, Trash2, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, Edit2, Eye, EyeOff, Plus, Trash2, X } from 'lucide-react'
 
-type Service = {
+import WebCategories from './WebCategories'
+import type { WebCategory } from '@/lib/webCatalog'
+
+type WebSettings = {
+  web_category_id: string | null
+  web_visible: boolean
+  web_featured: boolean
+}
+
+type Service = WebSettings & {
   id: string
   name: string
   name_en: string | null
@@ -14,7 +23,7 @@ type Service = {
   is_bookable: boolean
 }
 
-type ServiceForm = {
+type ServiceForm = WebSettings & {
   name: string
   name_en: string
   description: string
@@ -30,6 +39,9 @@ const emptyForm: ServiceForm = {
   duration: '30',
   price: '',
   is_active: true,
+  web_category_id: null,
+  web_visible: false,
+  web_featured: false,
 }
 
 function serviceToForm(service: Service): ServiceForm {
@@ -40,6 +52,9 @@ function serviceToForm(service: Service): ServiceForm {
     duration: String(service.duration),
     price: service.price === null ? '' : String(service.price),
     is_active: service.is_active,
+    web_category_id: service.web_category_id,
+    web_visible: service.web_visible,
+    web_featured: service.web_featured,
   }
 }
 
@@ -47,7 +62,10 @@ function slotCount(duration: number) {
   return Math.ceil(duration / 15)
 }
 
-export default function ServicesClient({ services }: { services: Service[] }) {
+export default function ServicesClient({ services, categories }: { services: Service[]; categories: WebCategory[] }) {
+  const [filter, setFilter] = useState('all')
+  const groups = [...categories, { id: null, name: 'รอจัดหมวด' }]
+  const selectedGroup = groups.find(group => (group.id ?? 'pending') === filter)
   const router = useRouter()
   const [editing, setEditing] = useState<Service | null>(null)
   const [showForm, setShowForm] = useState(false)
@@ -72,12 +90,36 @@ export default function ServicesClient({ services }: { services: Service[] }) {
   const [rows, setRows] = useOptimistic(services)
   const [notice, setNotice] = useState('')
 
+  const visibleRows = (selectedGroup ? [selectedGroup] : groups).flatMap(group =>
+    rows.filter(row => row.web_category_id === group.id))
+
+  function toggleVisibility(service: Service) {
+    if (!service.web_category_id) {
+      startEdit(service)
+      return
+    }
+    startMove(async () => {
+      setRows(services.map(row => row.id === service.id ? { ...row, web_visible: !row.web_visible } : row))
+      try {
+        const res = await fetch('/api/admin/services', {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: service.id, visibilityOnly: true, web_visible: !service.web_visible }),
+        })
+        if (!res.ok) throw new Error()
+        setNotice(service.name + (service.web_visible ? ' · ซ่อนจากเว็บไซต์แล้ว' : ' · แสดงบนเว็บไซต์แล้ว'))
+      } catch { setNotice('บันทึกการแสดงผลไม่สำเร็จ กรุณาลองอีกครั้ง') }
+      startMove(() => router.refresh())
+    })
+  }
+
   function move(index: number, direction: -1 | 1) {
     const target = index + direction
-    if (moving || !services[target]) return
-    const next = [...services]
-    next[index] = services[target]
-    next[target] = services[index]
+    const group_id = visibleRows[index].web_category_id
+    if (moving || visibleRows[target]?.web_category_id !== group_id) return
+    const group = visibleRows.filter(s => s.web_category_id === group_id)
+    const next = [...visibleRows]
+    next[index] = visibleRows[target]
+    next[target] = visibleRows[index]
     setNotice('')
     startMove(async () => {
       setRows(next)
@@ -85,13 +127,13 @@ export default function ServicesClient({ services }: { services: Service[] }) {
         const res = await fetch('/api/admin/services', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ids: services.map(s => s.id), index, direction }),
+          body: JSON.stringify({ ids: group.map(s => s.id), index: group.indexOf(visibleRows[index]), group_id, direction }),
         })
         if (!res.ok) {
           const data = await res.json()
           throw new Error(data.error || 'บันทึกลำดับไม่สำเร็จ')
         }
-        setNotice('บันทึกแล้ว · ' + services[index].name + ' อยู่ลำดับที่ ' + (target + 1))
+        setNotice('บันทึกแล้ว · ' + visibleRows[index].name + ' · จัดลำดับในหมวดแล้ว')
       } catch (err) {
         setNotice(err instanceof Error ? err.message : 'บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง')
       } finally {
@@ -126,6 +168,9 @@ export default function ServicesClient({ services }: { services: Service[] }) {
       duration: Number(form.duration),
       price: Number(form.price),
       is_active: form.is_active,
+      web_category_id: form.web_category_id,
+      web_visible: form.web_visible,
+      web_featured: form.web_featured,
     }
 
     try {
@@ -149,7 +194,7 @@ export default function ServicesClient({ services }: { services: Service[] }) {
   }
 
   async function deleteService(service: Service) {
-    if (!confirm(`ปิดบริการ "${service.name}"? ลูกค้าจะไม่เห็นบริการนี้ในหน้าจอง`)) return
+    if (!confirm(`ปิดบริการ "${service.name}"? พนักงานจะจองไม่ได้ด้วย หากต้องการซ่อนเฉพาะเว็บให้ใช้ปุ่มรูปตา`)) return
 
     const res = await fetch('/api/admin/services', {
       method: 'DELETE',
@@ -167,7 +212,7 @@ export default function ServicesClient({ services }: { services: Service[] }) {
   }
 
   return (
-    <div className="max-w-5xl mx-auto">
+    <div className="max-w-7xl mx-auto">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-site-dark">บริการ</h1>
@@ -182,6 +227,17 @@ export default function ServicesClient({ services }: { services: Service[] }) {
         </button>
       </div>
 
+      <WebCategories categories={categories} />
+      <div className="flex flex-wrap gap-2 mb-4">
+        {[{ id: 'all', name: 'ทั้งหมด' }, ...groups].map(group => {
+          const id = group.id ?? 'pending'
+          return <button key={id} type="button" aria-pressed={(selectedGroup ? filter : 'all') === id}
+            onClick={() => setFilter(id)}
+            className="px-3 py-2 rounded-full border border-sand/30 text-sm bg-white aria-pressed:bg-[#762d43] aria-pressed:text-white">
+            {group.name} ({id === 'all' ? services.length : services.filter(s => s.web_category_id === group.id).length})
+          </button>
+        })}
+      </div>
       <dialog ref={dialog} aria-labelledby="service-title"
         onClose={() => setShowForm(false)}
         onCancel={event => { if (loading) event.preventDefault() }}
@@ -251,8 +307,33 @@ export default function ServicesClient({ services }: { services: Service[] }) {
                 onChange={e => setForm(f => ({ ...f, is_active: e.target.checked }))}
                 className="h-4 w-4 accent-sand"
               />
-              เปิดให้ลูกค้าจอง
+              เปิดใช้งานบริการ (รวมการจองโดยพนักงาน)
             </label>
+            <fieldset className="sm:col-span-2 grid gap-3 border-t border-sand/30 text-sm pt-3">
+              <h3 className="font-semibold">การแสดงผลบนเว็บไซต์</h3>
+              <label className="flex flex-col gap-2">หมวดหมู่เว็บไซต์
+                <select className="rounded-lg border border-sand/40 p-2" value={form.web_category_id ?? ''}
+                  onChange={e => setForm({ ...form, web_category_id: e.target.value || null,
+                    web_visible: !!e.target.value && form.web_visible })}>
+                  <option value="">รอจัดหมวด</option>
+                  {categories.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
+                </select>
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" className="size-4 accent-[#762d43]" checked={form.web_visible}
+                  disabled={!form.web_category_id} onChange={e => setForm({ ...form, web_visible: e.target.checked })}/>
+                แสดงบนเว็บไซต์และ LINE { !form.web_category_id && '(เลือกหมวดก่อน)' }
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" className="size-4 accent-[#762d43]" checked={form.web_featured}
+                  onChange={e => setForm({ ...form, web_featured: e.target.checked })}/>
+                บริการแนะนำบนหน้าแรก
+              </label>
+              <p className="text-xs text-site-gray">{!form.is_active ? 'ปิดใช้งานทุกช่องทาง รวมถึงการจองโดยพนักงาน'
+                : !form.web_visible ? 'ซ่อนจากลูกค้า พนักงานยังจองแทนได้'
+                : editing && !editing.is_bookable ? 'แสดงในเมนูให้สอบถามทาง LINE พนักงานยังจองแทนได้'
+                : 'สิทธิ์จองออนไลน์กำหนดจาก POS'}</p>
+            </fieldset>
           </div>
 
           {error && <p role="alert" className="text-red-700 text-sm px-5 pb-3">{error}</p>}
@@ -275,20 +356,20 @@ export default function ServicesClient({ services }: { services: Service[] }) {
       </dialog>
 
       <p role="status" className="mb-3 text-sm text-[#762d43]">
-        {moving ? 'กำลังบันทึกลำดับ…' : notice || 'กดลูกศรขึ้นหรือลงเพื่อเรียงบริการ ระบบจะบันทึกให้อัตโนมัติ'}
+        {moving ? 'กำลังบันทึก…' : notice || 'กดลูกศรขึ้นหรือลงเพื่อเรียงบริการในหมวดเว็บไซต์ ระบบจะบันทึกให้อัตโนมัติ'}
       </p>
       <div className="bg-white rounded-2xl shadow-sm border border-sand/20 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-cream/50">
               <tr>
-                {['เรียง', 'บริการ', 'เวลา', 'ราคา', 'สถานะบริการ', 'การจองออนไลน์', 'จัดการ'].map(header => (
+                {['เรียง', 'บริการ', 'เวลา', 'ราคา', 'สถานะบริการ', 'เว็บไซต์', 'จองออนไลน์ (POS)', 'จัดการ'].map(header => (
                   <th key={header} className="text-left px-4 py-3 text-xs font-semibold text-site-gray uppercase tracking-wide whitespace-nowrap">{header}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {rows.map((service, index) => (
+              {visibleRows.map((service, index) => (
                 <tr key={service.id} className="border-t border-sand/10 hover:bg-cream/20 transition-colors">
                   <td className="w-px px-3 py-2">
                     <div className="flex gap-1">
@@ -297,7 +378,7 @@ export default function ServicesClient({ services }: { services: Service[] }) {
                         const label = direction === -1 ? 'เลื่อนขึ้น' : 'เลื่อนลง'
                         return <button key={direction} type="button" title={label}
                           aria-label={label + ' ' + service.name}
-                          disabled={moving || loading || !rows[index + direction]}
+                          disabled={moving || loading || visibleRows[index + direction]?.web_category_id !== service.web_category_id}
                           onClick={() => move(index, direction)}
                           className="grid size-10 sm:size-9 place-items-center rounded-lg border border-[#762d43]/15 text-[#762d43] enabled:hover:bg-[#762d43]/10 disabled:opacity-25">
                           <Icon size={18} />
@@ -306,6 +387,7 @@ export default function ServicesClient({ services }: { services: Service[] }) {
                     </div>
                   </td>
                   <td className="min-w-44 px-4 py-3">
+                    <p className="text-xs text-[#762d43]">{groups.find(group => group.id === service.web_category_id)?.name}{service.web_featured && ' · ★ แนะนำ'}</p>
                     <p className="font-semibold text-site-dark">{service.name}</p>
                     {service.name_en && <p className="text-xs text-site-gray">{service.name_en}</p>}
                     {service.description && <p className="text-xs text-site-gray mt-1 max-w-sm">{service.description}</p>}
@@ -323,10 +405,19 @@ export default function ServicesClient({ services }: { services: Service[] }) {
                     </span>
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
+                    <button type="button" disabled={moving || loading || !service.is_active}
+                      onClick={() => toggleVisibility(service)}
+                      aria-label={(!service.web_category_id ? 'จัดหมวด ' : service.web_visible ? 'ซ่อนจากเว็บไซต์ ' : 'แสดงบนเว็บไซต์ ') + service.name}
+                      className="inline-flex gap-2 items-center rounded-lg px-2 py-2 text-xs text-[#762d43] hover:bg-sand/10 disabled:opacity-50">
+                      {service.web_visible && service.is_active ? <Eye size={17}/> : <EyeOff size={17}/>}
+                      {!service.is_active ? 'ปิดใช้งาน' : !service.web_category_id ? 'จัดหมวด' : service.web_visible ? 'แสดง' : 'ซ่อน'}
+                    </button>
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
                     <span className={`text-xs px-2 py-0.5 rounded-full ${service.is_active && service.is_bookable ? 'bg-green-100 text-green-600' : 'bg-stone-100 text-stone-500'}`}>
                       {service.is_active && service.is_bookable ? 'เปิดให้จอง' : 'ปิดรับจอง'}
                     </span>
-                    <p className="mt-1 text-[11px] text-site-gray">ตั้งค่าจาก POS</p>
+                    <p className="mt-1 text-[11px] text-site-gray">{service.is_active && !service.web_visible ? 'ซ่อนจากลูกค้า' : 'ตั้งค่าจาก POS'}</p>
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex gap-2">

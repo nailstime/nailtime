@@ -7,6 +7,10 @@ export interface Database {
   public: {
     Enums: Record<string, never>
     Functions: {
+      move_web_item: {
+        Args: { expected_ids: string[]; source_position: number; direction: number; categories: boolean; group_id: string | null }
+        Returns: boolean
+      }
       move_admin_service: {
         Args: { expected_ids: string[]; source_position: number; direction: number }
         Returns: boolean
@@ -41,6 +45,11 @@ export interface Database {
         Insert: Omit<Database['public']['Tables']['profiles']['Row'], 'created_at'>
         Update: Partial<Database['public']['Tables']['profiles']['Insert']>
       }
+      web_categories: {
+        Row: { id: string; name: string; position: number }
+        Insert: { name: string }
+        Update: { name: string }
+      }
       services: {
         Row: {
           id: string
@@ -51,10 +60,15 @@ export interface Database {
           price: number | null
           is_active: boolean
           is_bookable: boolean
+          web_category_id: string | null
+          web_visible: boolean
+          web_featured: boolean
+          web_order: number | null
           sort_order: number
           created_at: string
         }
-        Insert: Omit<Database['public']['Tables']['services']['Row'], 'id' | 'created_at' | 'is_bookable'> & {
+        Insert: Omit<Database['public']['Tables']['services']['Row'], 'id' | 'created_at' | 'is_bookable' | 'web_order'> & {
+          web_order?: number | null
           // Managed from the POS catalog. Omitting it preserves the database
           // default on create and the existing value on website-admin edits.
           is_bookable?: boolean

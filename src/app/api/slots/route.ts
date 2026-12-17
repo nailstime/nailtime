@@ -50,6 +50,7 @@ export async function GET(request: Request) {
         .select('duration')
         .in('id', ids)
         .eq('is_active', true)
+        .eq('web_visible', true)
         .eq('is_bookable', true)
       if (servicesError || !services?.length || services.length !== new Set(ids).size) {
         return NextResponse.json({ error: 'Cannot load selected services' }, { status: 503 })

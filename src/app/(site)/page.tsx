@@ -1,3 +1,4 @@
+import type { MenuService } from '@/lib/webCatalog'
 import { defaultShareImage, shareImage } from '@/lib/shareImage'
 import { createClient } from '@/lib/supabase/server'
 import type { Metadata } from 'next'
@@ -51,11 +52,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HomePage() {
   const supabase = await createClient()
   const { data } = await supabase.from('services')
-    .select('id, name, description, duration, price, is_bookable')
-    .eq('is_active', true).order('sort_order')
-  const services = (data ?? []) as {
-    id: string; name: string; description: string | null; duration: number; price: number | null; is_bookable: boolean
-  }[]
+    .select('id, name, name_en, description, duration, price, is_bookable, web_featured, category:web_categories!inner(id,name,position)')
+    .eq('is_active', true).eq('web_visible', true)
+    .order('web_order').order('created_at').order('id')
+  const services = (data ?? []) as MenuService[]
 
   const jsonLd = {
     '@context': 'https://schema.org',

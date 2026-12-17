@@ -1,24 +1,9 @@
-import { createClient } from '@/lib/supabase/server'
+import { requireAdmin } from './auth'
 import { NextResponse } from 'next/server'
 import type { Database } from '@/types/database'
 
 type ServicePayload = Omit<Database['public']['Tables']['services']['Insert'], 'sort_order'>
 type NormalizedServicePayload = { data: ServicePayload } | { error: string }
-
-async function requireAdmin() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
-
-  const { data } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single() as { data: { role: string } | null; error: unknown }
-
-  if (data?.role !== 'admin') return null
-  return supabase
-}
 
 function normalizeServicePayload(body: Record<string, unknown>): NormalizedServicePayload {
   const name = String(body.name ?? '').trim()
@@ -27,6 +12,8 @@ function normalizeServicePayload(body: Record<string, unknown>): NormalizedServi
   const duration = Number(body.duration)
   const priceValue = Number(body.price ?? 0)
 
+  const web_category_id = typeof body.web_category_id === 'string' && body.web_category_id || null
+  if (body.web_visible && !web_category_id) return { error: 'เลือกหมวดเว็บไซต์ก่อนเปิดแสดง' }
   if (!name) return { error: 'Service name is required' }
   if (!Number.isFinite(duration) || duration < 15) return { error: 'Duration must be at least 15 minutes' }
   if (duration % 15 !== 0) return { error: 'Duration must be divisible by 15 minutes' }
@@ -35,6 +22,9 @@ function normalizeServicePayload(body: Record<string, unknown>): NormalizedServi
   return {
     data: {
       name,
+      web_category_id,
+      web_visible: body.web_visible === true,
+      web_featured: body.web_featured === true,
       name_en,
       description,
       duration,
@@ -76,10 +66,11 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: 'ลำดับบริการไม่ถูกต้อง' }, { status: 400 })
   }
   // The project's partial table relationships prevent inference for rpc().
-  const args: Database['public']['Functions']['move_admin_service']['Args'] = {
+  const args: Database['public']['Functions']['move_web_item']['Args'] = {
     expected_ids: ids, source_position: index + 1, direction,
+    categories: body.categories === true, group_id: body.group_id || null,
   }
-  const { data, error } = await supabase.rpc('move_admin_service', args as never)
+  const { data, error } = await supabase.rpc('move_web_item', args as never)
   if (error) return NextResponse.json({ error: 'บันทึกลำดับไม่สำเร็จ กรุณาลองอีกครั้ง' }, { status: 500 })
   if (!data) return NextResponse.json({ error: 'รายการมีการเปลี่ยนแปลง กรุณาเลื่อนอีกครั้ง' }, { status: 409 })
   return NextResponse.json({ ok: true })
@@ -93,7 +84,12 @@ export async function PATCH(request: Request) {
   const id = String(body.id ?? '')
   if (!id) return NextResponse.json({ error: 'Service id is required' }, { status: 400 })
 
-  const payload = normalizeServicePayload(body)
+  if (!body.visibilityOnly && (typeof body.web_visible !== 'boolean' || typeof body.web_featured !== 'boolean' || typeof body.is_active !== 'boolean')) {
+    return NextResponse.json({ error: 'โปรดรีเฟรชหน้าจอเพื่อโหลดการตั้งค่าเว็บล่าสุด' }, { status: 400 })
+  }
+  const payload = body.visibilityOnly === true && typeof body.web_visible === 'boolean'
+    ? { data: { web_visible: body.web_visible } }
+    : normalizeServicePayload(body)
   if ('error' in payload) return NextResponse.json({ error: payload.error }, { status: 400 })
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

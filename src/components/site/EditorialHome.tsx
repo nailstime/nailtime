@@ -17,7 +17,7 @@ import { EditorialMotion, ScrollProgress } from './EditorialMotion'
 import base from './site.module.css'
 import s from './editorial.module.css'
 
-type Service = { id: string; name: string; description: string | null; duration: number; price: number | null; is_bookable: boolean }
+import type { MenuService as Service } from '@/lib/webCatalog'
 
 export function EditorialHome({ services }: { services: Service[] }) {
   return (

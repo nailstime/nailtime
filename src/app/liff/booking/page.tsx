@@ -9,7 +9,8 @@ declare global {
   interface Window { liff: typeof import('@line/liff').default }
 }
 
-type Service = { id: string; name: string; duration: number; price: number | null }
+import { ServiceGroups, useWebServices } from '@/components/booking/ServiceGroups'
+import type { WebService as Service } from '@/lib/webCatalog'
 type SlotRow = { id: string; slot_date: string; start_time: string; end_time: string; capacity: number; available: number }
 
 const STEPS = ['บริการ', 'วัน', 'เวลา', 'ยืนยัน']
@@ -24,7 +25,7 @@ export default function LiffBookingPage() {
   const [liffError, setLiffError] = useState(process.env.NEXT_PUBLIC_BOOKING_LIFF_ID ? '' : 'LIFF ID not configured')
   const [lineProfile, setLineProfile] = useState<{ displayName: string; userId: string; pictureUrl?: string } | null>(null)
   const [step, setStep] = useState(0)
-  const [services, setServices] = useState<Service[]>([])
+  const { services, message: catalogMessage } = useWebServices()
   const [selectedService, setSelectedService] = useState<Service | null>(null)
   const [selectedDate, setSelectedDate] = useState('')
   const [slots, setSlots] = useState<SlotRow[]>([])
@@ -82,10 +83,6 @@ export default function LiffBookingPage() {
     }
   }, [])
 
-  useEffect(() => {
-    supabase.from('services').select('id, name, duration, price').eq('is_active', true).eq('is_bookable', true).order('sort_order')
-      .then(({ data }) => { if (data) setServices(data) })
-  }, [supabase])
 
   useEffect(() => {
     if (step !== 2 || !selectedDate || !selectedService) return
@@ -196,7 +193,8 @@ export default function LiffBookingPage() {
           <div>
             <h2 className="text-lg font-bold text-site-dark mb-4">เลือกบริการ</h2>
             <div className="space-y-3">
-              {services.map(s => (
+              {catalogMessage && <p role="status" className="p-3 text-sm">{catalogMessage}</p>}
+              <ServiceGroups services={services}>{s => (
                 <button key={s.id} onClick={() => { setSelectedService(s); setStep(1) }}
                   className="w-full bg-white rounded-xl p-4 shadow-sm border border-sand/20 text-left hover:border-[#06C755] transition-all flex justify-between items-center">
                   <div>
@@ -205,7 +203,7 @@ export default function LiffBookingPage() {
                   </div>
                   <p className="text-sand font-bold">{s.price ? s.price.toLocaleString() + ' ฿' : '—'}</p>
                 </button>
-              ))}
+              )}</ServiceGroups>
             </div>
           </div>
         )}

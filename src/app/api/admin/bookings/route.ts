@@ -50,7 +50,7 @@ export async function POST(request: Request) {
   const db = supabase as any
   const [{ data: slot, error: slotErr }, { data: service, error: svcErr }] = await Promise.all([
     db.from('time_slots').select('slot_date, start_time').eq('id', slot_id).single(),
-    db.from('services').select('duration').eq('id', service_id).single(),
+    db.from('services').select('duration').eq('id', service_id).eq('is_active', true).single(),
   ])
   if (slotErr || !slot) return NextResponse.json({ error: 'Slot not found' }, { status: 404 })
   if (svcErr || !service) return NextResponse.json({ error: 'Service not found' }, { status: 404 })

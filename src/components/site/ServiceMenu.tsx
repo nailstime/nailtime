@@ -4,14 +4,7 @@ import { ArrowUpRight, ChevronDown } from 'lucide-react'
 import { SHOP } from './data'
 import s from './treatments.module.css'
 
-type Service = {
-  id: string
-  name: string
-  description: string | null
-  duration: number
-  price: number | null
-  is_bookable: boolean
-}
+import { groupServices, type MenuService as Service } from '@/lib/webCatalog'
 
 // Same contract as the original ServicesSection: HomeBookingBar listens for these events.
 function book(serviceId: string) {
@@ -25,9 +18,15 @@ function openAll() {
 }
 
 export function ServiceMenu({ services }: { services: Service[] }) {
-  const [expanded, setExpanded] = useState(false)
-  const LIMIT = 7
-  const shown = expanded ? services : services.slice(0, LIMIT)
+  const groups = groupServices(services)
+  const featured = services.filter(item => item.web_featured)
+  const [filter, setFilter] = useState(featured.length ? 'featured' : 'all')
+  const shown = filter === 'featured' && featured.length ? featured
+    : groups.find(group => group.id === filter)?.items ?? services
+  const tabs = [
+    ...(featured.length ? [{ id: 'featured', name: 'บริการแนะนำ' }] : []),
+    ...groups, { id: 'all', name: 'ทั้งหมด' },
+  ]
 
   if (services.length === 0) {
     return (
@@ -39,6 +38,13 @@ export function ServiceMenu({ services }: { services: Service[] }) {
 
   return (
     <div className={s.list}>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 mb-5 px-2" role="group" aria-label="หมวดบริการ">
+        {tabs.map(tab => <button key={tab.id} type="button" aria-pressed={filter === tab.id}
+          onClick={() => setFilter(tab.id)}
+          className="py-2 text-sm border-b-2 border-transparent text-stone-600 aria-pressed:border-[#762d43] aria-pressed:text-[#762d43] aria-pressed:font-semibold">
+          {tab.name}
+        </button>)}
+      </div>
       <div className={s.columns}><span>บริการ</span><span>ระยะเวลา</span><span>ราคา</span></div>
       <ol id="treatments">
         {shown.map(service => {
@@ -70,9 +76,9 @@ export function ServiceMenu({ services }: { services: Service[] }) {
         })}
       </ol>
       <div className={s.actions}>
-        {services.length > LIMIT && (
-          <button type="button" aria-controls="treatments" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-            {expanded ? 'ย่อเมนู' : 'ดูบริการทั้งหมด (' + services.length + ')'} <ChevronDown size={16} />
+        {filter !== 'all' && (
+          <button type="button" aria-controls="treatments" onClick={() => setFilter('all')}>
+            ดูบริการทั้งหมด ({services.length}) <ChevronDown size={16} />
           </button>
         )}
         <button type="button" onClick={openAll}>เลือกหลายบริการ <ArrowUpRight size={16} /></button>

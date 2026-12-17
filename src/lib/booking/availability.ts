@@ -86,6 +86,7 @@ export async function getBookableSlots(
     .select('id, duration')
     .eq('id', serviceId)
     .eq('is_active', true)
+    .eq('web_visible', true)
     .eq('is_bookable', true)
     .single()
 
@@ -112,6 +113,7 @@ export async function getBookableSlotsForServices(
     .select('id, duration')
     .in('id', uniqueServiceIds)
     .eq('is_active', true)
+    .eq('web_visible', true)
     .eq('is_bookable', true)
 
   if (servicesError) return { data: null, error: servicesError }
