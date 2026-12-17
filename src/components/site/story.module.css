@@ -213,3 +213,120 @@
   .panel[aria-hidden=false] .brand { animation:lineIn .65s .23s ease-out both; }
   @keyframes lineIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
 }
+
+/* Opt-in art direction for /?hero=velvet. Keep the original movie underneath. */
+.hero[data-velvet] :is(.blush,.champagne,.velvet) {
+  position:absolute; inset:0; pointer-events:none;
+}
+.hero[data-velvet] .film { translate:0 var(--hand-y); }
+.hero[data-velvet] :is(.velvet,.champagne) {
+  overflow:hidden;
+}
+.hero[data-velvet] .velvet { clip-path:inset(0 0 var(--wine-edge)); }
+.hero[data-velvet]:not([data-show-wine]) .velvet,
+.hero[data-velvet]:not([data-show-pearl]) .champagne { visibility:hidden; }
+.hero[data-velvet] .champagne { clip-path:inset(var(--hand-edge) 0 var(--pearl-edge)); }
+.hero[data-velvet] .champagne::before { translate:0 var(--pearl-y); }
+.hero[data-velvet] :is(.velvet,.champagne)::before { content:""; position:absolute; inset:0; }
+.hero[data-velvet] .blush {
+  background:linear-gradient(115deg,#f5c3ce 0%,#f4bdc8aa 37%,transparent 68%),
+    radial-gradient(ellipse at 80% 20%,transparent 15%,#c664893d 70%);
+  opacity:var(--rose);
+}
+.hero[data-velvet] .champagne::before {
+  background:linear-gradient(90deg,#fff7ecdb,transparent 63%),url('/hero/pearl.webp') 74% 60% / cover;
+  transform-origin:71% 64%;
+  transform:scale(calc(1.16 - var(--detail) * .16));
+}
+.hero[data-velvet] .champagne::after {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(115deg,transparent 44%,#fffbeb66 50%,transparent 56%);
+  transform:translateX(calc(-42% + var(--detail) * 96%));
+}
+.hero[data-velvet] .velvet::before {
+  background:linear-gradient(90deg,#310c19 0%,#300716f2 22%,#310918d4 35%,transparent 59%),
+    url('/hero/velvet.webp') 74% 60% / cover;
+  transform-origin:62% 38%;
+  transform:scale(calc(1 + var(--push) * .28));
+}
+.hero[data-velvet][data-wine-top] .topline,
+.hero[data-velvet][data-wine-bottom] :is(.bottomline,.chapters button),
+.hero[data-velvet][data-dark] .beauty { color:#fff5e6; }
+.hero[data-velvet][data-wine-bottom] .chapters button[aria-current] { border-color:#ffdfcf; }
+.hero[data-velvet] .beauty p,.hero[data-velvet] .beauty em { color:#ffd7c9; }
+.hero[data-velvet] .beauty .book { background:#fff1e6; border-color:#fff1e6; color:#582333; }
+.hero[data-velvet] .beauty .book:hover { background:#f5d0bc; }
+@media(max-width:760px), (max-aspect-ratio:1/1) {
+  .hero[data-velvet] .blush {
+    background:linear-gradient(0deg,#f6d7da 0%,#f8dfe0 45%,#f4b4bf1a 57%,transparent 80%),
+      radial-gradient(ellipse at 0 20%,#eea8b59c,transparent 49%);
+  }
+  .hero[data-velvet] .velvet::before {
+    background:linear-gradient(0deg,#300916 0% 44%,transparent 57%),
+      #300916 url('/hero/velvet.webp') 89% top / auto 56% no-repeat;
+    transform:none;
+  }
+  .hero[data-velvet] .champagne::before {
+    translate:0 calc(var(--pearl-y) * .45);
+    background:linear-gradient(0deg,#fff6ec 0% 44%,transparent 56%),
+      #fff6ec url('/hero/pearl.webp') 89% top / auto 56% no-repeat;
+    transform:none;
+  }
+}
+
+/* Ritual preview. The last still and studio canvas share the same size and anchor. */
+.hero[data-ritual] .stage { background:#f6efeb; }
+.hero[data-ritual] .stage::before {
+  content:''; position:absolute; inset:0; background:#2c191a; opacity:var(--night,0);
+}
+.hero[data-ritual] :is(.shade,.glint) { display:none; }
+.hero[data-ritual] .film {
+  mask-image:linear-gradient(90deg, transparent 15%,black 55%);
+  opacity:calc(1 - var(--landing,0)); object-position:70% 50%;
+}
+.ritualLight {
+  position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(110deg,transparent 40%,#fff5de66 49%,transparent 58%);
+  transform:translateX(var(--beam,-100%)); mix-blend-mode:screen;
+}
+.rest {
+  position:absolute; inset:0;
+  background:url(/hero/ritual-5.webp) right center / contain no-repeat;
+  transform:translateY(var(--float,0%));
+  opacity:calc(var(--landing,0) * var(--transfer,1));
+}
+.track[data-ritual] .photoSlot .hand { object-fit:contain; object-position:right center; mask-image:none; border-radius:0; }
+.hero[data-ritual] .bottomline { bottom:20px; }
+.hero[data-ritual] .chapters {
+  padding:0 20px; background:#fffaf2ed; border-radius:30px;
+}
+.hero[data-ritual] .chapters button { color:#60424b; }
+.hero[data-ritual] .topline a { padding:0 15px; background:#fffaf2ed; color:#472d36; border-radius:30px; }
+.hero[data-ritual] .topline>span { position:static; transform:none; }
+.hero[data-ritual][data-night] :is(.panel,.panel p,.kicker,.topline,.scrollHint) { color:#fff6ec; }
+.hero[data-ritual][data-night] .book { background:#fff6ec; color:#472d36; }
+.hero[data-ritual][data-stills] .film { visibility:hidden; }
+.hero[data-stills][data-shot="1"] { --still:url(/hero/ritual-1.webp); }
+.hero[data-stills][data-shot="2"] { --still:url(/hero/ritual-2.webp); }
+.hero[data-stills][data-shot="3"] { --still:url(/hero/ritual-3.webp); }
+.hero[data-stills][data-shot="4"] { --still:url(/hero/ritual-4.webp); }
+.hero[data-stills] .visuals::before {
+  content:''; position:absolute; inset:0; background:var(--still) right center / contain no-repeat;
+}
+@media(max-width:760px), (max-aspect-ratio:1/1) {
+  .hero[data-ritual] .film,.rest,.hero[data-stills] .visuals::before { height:55%; }
+  .hero[data-ritual] .film { mask-image:linear-gradient(black 79%,transparent); }
+  .hero[data-ritual] .topline a { min-height:36px; }
+  .hero[data-ritual] .bottomline { bottom:12px; }
+  .hero[data-ritual] .chapters { padding:0 12px; }
+  .hero[data-ritual] .panel p { max-width:100%; }
+}
+
+@media(min-width:761px) and (aspect-ratio > 1/1) {
+  .hero[data-ritual] .rest,.hero[data-stills] .visuals::before { left:37%; }
+  .hero[data-ritual] .panel :is(h1,h2) { font-size:min(6.5vw,12svh,110px); }
+  .hero[data-ritual] .panel p { max-width:29vw; margin-top:32px; }
+}
+.hero[data-ritual] .rest,.track[data-ritual] .hand {
+  filter:drop-shadow(0 18px 16px #6d38271a);
+}

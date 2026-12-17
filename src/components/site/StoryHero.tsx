@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowDown, ArrowUpRight } from 'lucide-react'
 import { GelStudio, HandPreview } from './studio/GelStudio'
 import { usePolish } from './BookingChoice'
@@ -16,6 +16,15 @@ const chapters = [
   { label: 'Craft', time: 9.7, start: .755, end: .79 },
   { label: 'Your time', time: 11.95, start: .945, end: 1 },
 ]
+const ritualChapters = [
+  { label:'Prep', time:0, title:'Bare', accent:'perfection.', copy:'เริ่มต้นด้วยการดูแลทรงเล็บอย่างอ่อนโยน' },
+  { label:'Tint', time:3.25, title:'Sheer', accent:'syrup glow.', copy:'แต้มสีชมพูระเรื่อ ให้ปลายเล็บดูใสเป็นธรรมชาติ' },
+  { label:'Pearl', time:6, title:'Velvet', accent:'& pearl.', copy:'ประกายมุกละเอียด เปลี่ยนไปตามแสงที่ตกกระทบ' },
+  { label:'Care', time:9, title:'A drop', accent:'of care.', copy:'หยดออยล์บำรุงผิวรอบเล็บ เติมสัมผัสนุ่มชุ่มชื้น' },
+  { label:'Your time', time:9.82, title:'Your quiet', accent:'moment.', copy:'ลองเลือกสีที่ชอบ แล้วจองเวลาสำหรับคุณ' },
+]
+const subscribe = () => () => {}
+const isRitual = () => new URLSearchParams(location.search).get('hero') === 'ritual'
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 const ease = (v: number) => { const t = clamp(v); return t * t * (3 - 2 * t) }
 
@@ -33,6 +42,8 @@ function chapterPosition(scroll: number) {
 const BookButton = () => <a href="#reserve" className={s.book}>จองคิว <ArrowUpRight size={15} /></a>
 
 export function StoryHero({ children }: { children: React.ReactNode }) {
+  const ritual = useSyncExternalStore(subscribe, isRitual, () => false)
+  const steps = ritual ? ritualChapters : chapters
   const track = useRef<HTMLDivElement>(null)
   const scene = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLElement>(null)
@@ -44,6 +55,7 @@ export function StoryHero({ children }: { children: React.ReactNode }) {
   const finish = polish?.finish ?? 'gloss'
 
   useEffect(() => {
+    if (isRitual() !== ritual) return
     const el = root.current, film = video.current
     const frame = slot.current
     const runway = track.current, pinned = scene.current
@@ -51,6 +63,7 @@ export function StoryHero({ children }: { children: React.ReactNode }) {
     const booking = pinned.querySelector<HTMLElement>('[data-booking]')!
     const cta = booking.querySelector<HTMLElement>('[data-book-cta]')!
     const media = matchMedia('(prefers-reduced-motion: reduce), (max-height:600px)')
+    const preview = new URLSearchParams(location.search).get('hero') === 'velvet'
     const panels = Array.from(el.querySelectorAll<HTMLElement>('[data-panel]'))
     let raf = 0, current = -1, desired = 0
     // Coalesce wheel events while the decoder is still seeking.
@@ -90,9 +103,10 @@ export function StoryHero({ children }: { children: React.ReactNode }) {
       el.style.setProperty('--edge-x', (start.width * crop + filmWidth * (.635 - crop)) + 'px')
       el.style.setProperty('--edge-y', (start.height * .6 - filmWidth * 9 / 16 * .1) + 'px')
       const mix = (a: number, b: number) => a + (b - a) * settle
-      frame.style.setProperty('--width', mix(start.width, end.width) + 'px')
+      const inset = ritual && !matchMedia('(max-width:760px), (max-aspect-ratio:1/1)').matches ? start.width * .37 : 0
+      frame.style.setProperty('--width', mix(start.width - inset, end.width) + 'px')
       frame.style.setProperty('--height', mix(start.height, end.height) + 'px')
-      frame.style.setProperty('--x', moving ? (start.left - end.left) * (1 - settle) + 'px' : '0px')
+      frame.style.setProperty('--x', moving ? (start.left + inset - end.left) * (1 - settle) + 'px' : '0px')
       frame.style.setProperty('--y', moving ? (68 - end.top) * (1 - settle) + 'px' : '0px')
       frame.style.setProperty('--crop', mix(crop * 100, 98) + '%')
       frame.style.setProperty('--curve', (settle * 120) + 'px')
@@ -104,7 +118,38 @@ export function StoryHero({ children }: { children: React.ReactNode }) {
       if (current !== index) { current = index; setActive(index) }
       const from = Math.min(3, Math.floor(position))
       const fraction = clamp(position - from)
-      desired = chapters[from].time + (chapters[from + 1].time - chapters[from].time) * fraction
+      desired = steps[from].time + (steps[from + 1].time - steps[from].time) * fraction
+      if (ritual) {
+        const dark = ease((desired - 7.23) / .3)
+        const landing = ease((position - 3.37) / .4)
+        el.style.setProperty('--night', String(dark * (1 - landing)))
+        el.style.setProperty('--landing', String(landing))
+        el.style.setProperty('--float', (1 - landing) * -32 + '%')
+        el.style.setProperty('--beam', (position - 1.4) * 100 + '%')
+        el.toggleAttribute('data-night', dark * (1 - landing) > .52)
+        el.dataset.shot = String(index + 1)
+      }
+      if (preview && !media.matches) {
+        // Keep each shot in place until the next one covers it, in either direction.
+        const velvet = ease((position - 1.36) / .36)
+        const pearl = ease((position - 2.34) / .36)
+        const hand = ease((position - 3.28) / .4)
+        const blush = ease((position - .33) / .62) * (1 - ease((position - 1.3) / .53))
+        desired = position < 2.35 ? Math.min(7.1, desired + .8 * ease((position - 1.22) / .5)) : desired
+        el.style.setProperty('--rose', String(blush))
+        el.style.setProperty('--wine-edge', (1 - velvet) * 100 + '%')
+        el.style.setProperty('--pearl-edge', (1 - pearl) * 100 + '%')
+        el.style.setProperty('--pearl-y', (pearl - 1) * 32 + '%')
+        el.style.setProperty('--hand-edge', hand * 100 + '%')
+        el.style.setProperty('--hand-y', position < 3 ? '0%' : (hand - 1) * 24 + '%')
+        el.toggleAttribute('data-show-wine', velvet > 0 && pearl < 1)
+        el.toggleAttribute('data-show-pearl', pearl > 0 && hand < 1)
+        el.toggleAttribute('data-wine-top', velvet > .07 && pearl < .07)
+        el.toggleAttribute('data-wine-bottom', velvet > .93 && pearl < .93)
+        el.style.setProperty('--push', String(ease((position - 2) / .55)))
+        el.style.setProperty('--detail', String(ease((position - 2.36) / 1.2)))
+        el.toggleAttribute('data-dark', velvet > .52 && pearl < .52)
+      }
       seek()
       el.style.setProperty('--glint', String(1 - ease(position * 3)))
       el.style.setProperty('--progress', String(scroll))
@@ -117,18 +162,23 @@ export function StoryHero({ children }: { children: React.ReactNode }) {
         const opacity = i === 4 && !media.matches
           ? ease((position - 3.52) / .26) * (1 - ease(progress * 3))
           : 1 - ease((Math.abs(distance) - .22) / .26)
-        panel.style.setProperty('--alpha', String(opacity))
+        const landing = preview && !media.matches && i >= 2
+          ? ease((position - (i === 4 ? 3.58 : i - .39)) / .17) : 1
+        panel.style.setProperty('--alpha', String(opacity * landing))
         panel.style.setProperty('--shift', (-distance * 54) + 'px')
-        panel.inert = index !== i || opacity === 0
+        panel.inert = index !== i || opacity * landing === 0
         panel.setAttribute('aria-hidden', String(panel.inert))
       })
     }
     const schedule = () => { if (!raf) raf = requestAnimationFrame(update) }
     const motion = () => {
-      if (!media.matches) film.src = '/hero/ivory.mp4'
+      el.toggleAttribute('data-velvet', preview && !media.matches)
+      if (!media.matches) film.src = ritual ? '/hero/ritual.mp4' : '/hero/ivory.mp4'
       else { film.removeAttribute('src'); film.load() }
       update()
     }
+    const fallback = () => { if (ritual) el.toggleAttribute('data-stills', true) }
+    film.addEventListener('error', fallback)
     film.addEventListener('loadedmetadata', seek)
     film.addEventListener('seeked', seek)
     window.addEventListener('scroll', schedule, { passive: true })
@@ -138,6 +188,7 @@ export function StoryHero({ children }: { children: React.ReactNode }) {
     resize.observe(pinned)
     motion()
     return () => {
+      film.removeEventListener('error', fallback)
       resize.disconnect()
       cancelAnimationFrame(raf)
       film.removeEventListener('loadedmetadata', seek)
@@ -146,7 +197,7 @@ export function StoryHero({ children }: { children: React.ReactNode }) {
       window.removeEventListener('resize', schedule)
       media.removeEventListener('change', motion)
     }
-  }, [])
+  }, [ritual, steps])
 
   const goTo = (index: number) => {
     const el = root.current, stage = video.current?.parentElement
@@ -157,15 +208,28 @@ export function StoryHero({ children }: { children: React.ReactNode }) {
   }
 
   return <>
-  <section id="top" ref={root} className={s.hero} data-motion="full" aria-label="เรื่องราวของ Nail Time">
+  <section id="top" data-ritual={ritual || undefined} ref={root} className={s.hero} data-motion="full" aria-label="เรื่องราวของ Nail Time">
     <div className={s.stage}>
       <div className={s.topline}><span>A LITTLE TIME, JUST FOR YOU.</span><a href="#studio">ข้ามไปลองสี <ArrowUpRight size={12} /></a></div>
       <div className={s.visuals} aria-hidden="true">
-        <video ref={video} className={s.film} poster="/hero/ivory.webp" muted playsInline preload="auto" />
+        <video ref={video} className={s.film} poster={ritual ? "/hero/ritual.webp" : "/hero/ivory.webp"} muted playsInline preload="auto" />
+        {ritual && <><div className={s.ritualLight} /><div className={s.rest} /></>}
         <div className={s.shade} />
+        <div className={s.blush} />
+        <div className={s.velvet} />
+        <div className={s.champagne} />
         <div className={s.glint} />
       </div>
 
+      {ritual ? ritualChapters.map(({ label, title, accent, copy }, i) => {
+        const Heading = i === 0 ? 'h1' : 'h2'
+        return <article key={label} data-panel className={s.panel}>
+          <span className={s.kicker}>0{i+1} / {label.toUpperCase()}</span>
+          <Heading>{title}<br /><em>{accent}</em></Heading>
+          <p>{copy}</p>
+          {i === 4 ? <a className={s.book} href="#studio">ลองสีเล็บ <ArrowDown size={15} /></a> : <BookButton />}
+        </article>
+      }) : <>
       <article data-panel className={`${s.panel} ${s.time}`}>
         <span className={s.kicker}>01 / TIME</span>
         <h1>Because your<br /><em>time matters.</em></h1>
@@ -201,18 +265,19 @@ export function StoryHero({ children }: { children: React.ReactNode }) {
         <div className={s.actions}><a href="#reserve">Book Your Time <ArrowUpRight size={17} /></a><a href="#studio">ลองสีเล็บ <ArrowUpRight size={17} /></a></div>
       </article>
 
+      </>}
       <div className={s.bottomline}>
         <span className={s.scrollHint}>SCROLL TO FEEL <ArrowDown size={12} /></span>
-        <nav aria-label="ฉากในเรื่องราว" className={s.chapters}>{chapters.map(({ label }, i) => <button key={label} onClick={() => goTo(i)} aria-current={active === i ? 'step' : undefined} aria-label={`ฉาก ${i + 1}: ${label}`}><span>0{i + 1}</span><span>{label}</span></button>)}</nav>
+        <nav aria-label="ฉากในเรื่องราว" className={s.chapters}>{steps.map(({ label }, i) => <button key={label} onClick={() => goTo(i)} aria-current={active === i ? 'step' : undefined} aria-label={`ฉาก ${i + 1}: ${label}`}><span>0{i + 1}</span><span>{label}</span></button>)}</nav>
       </div>
       <div className={s.progress} />
     </div>
   </section>
-  <div id="studio" className={s.track} ref={track}>
+  <div id="studio" data-ritual={ritual || undefined} className={s.track} ref={track}>
     <div className={s.scene} ref={scene}>
     <section className={s.studio} aria-labelledby="studio-title">
       <div className={s.photoSlot} ref={slot} role="img" aria-label={`ตัวอย่างสีเล็บ ${shade.th} บนมือ`}>
-        <HandPreview shade={shade} finish={finish} />
+        <HandPreview key={String(ritual)} ritual={ritual} shade={shade} finish={finish} />
       </div>
       <div className={s.controls}>
         <span className={s.kicker}>02 — THE COLOR PLAYGROUND</span>

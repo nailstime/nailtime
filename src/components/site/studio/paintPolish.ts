@@ -2,7 +2,7 @@ import type { FINISH_OPTIONS } from '../data'
 
 // Local coordinates on the 800 x 940 hand crop of the 2560 x 1440 reference.
 // Each axis runs from the cuticle to the tip. Only a sliver of the thumb faces us.
-const nails = [
+const classic = [
   { path: 'M192 156 C182 145 223 98 258 72 C280 56 302 32 316 38 C331 49 296 92 277 106 C253 126 199 165 192 156Z',
     axis: [318, 37, 190, 157], radius: 18, blur: 4.2, opacity: .61 },
   { path: 'M62 684 C47 654 78 569 125 525 C149 502 207 521 201 565 C195 600 148 674 119 694 C101 706 71 703 62 684Z',
@@ -15,17 +15,36 @@ const nails = [
     axis: [728, 657, 609, 786], radius: 44 },
 ]
 
+// Ritual contours in the same 800 × 940 buffer, traced from the 1752 × 1314 still.
+const ritualNails = [
+  { path: 'M119 109 C119 91 181 39 247 33 C231 44 205 63 165 80 C147 87 141 101 155 125 Q119 125 119 109Z',
+    axis: [231, 40, 120, 109], radius: 15, blur: 3, opacity: .68 },
+  { path: 'M28 403 C28 373 75 305 108 289 C139 273 169 309 155 345 C137 376 85 423 52 424 Q28 427 28 403Z',
+    axis: [143, 292, 33, 420], radius: 37 },
+  { path: 'M93 559 C95 516 141 457 180 439 C207 425 248 473 225 507 C204 536 153 579 117 581 Q93 583 93 559Z',
+    axis: [208, 441, 100, 575], radius: 40 },
+  { path: 'M243 621 C244 587 308 520 345 512 C373 505 408 552 379 581 C344 616 293 647 264 644 Q243 643 243 621Z',
+    axis: [372, 519, 248, 639], radius: 39 },
+  { path: 'M509 639 C508 609 568 561 605 553 C633 547 657 584 633 608 C609 631 555 660 531 659 Q509 659 509 639Z',
+    axis: [629, 559, 512, 653], radius: 31 },
+]
+
+export const ritualCrop = [600,480,600,705] as const
+export const classicCrop = [1050,195,600,705] as const
+
 const bell = (x: number) => Math.exp(-x * x)
 type Finish = (typeof FINISH_OPTIONS)[number]['id']
 
-export function paintPolish(ctx: CanvasRenderingContext2D, photo: HTMLImageElement, hex: string, finish: Finish) {
+export function paintPolish(ctx: CanvasRenderingContext2D, photo: HTMLImageElement, hex: string, finish: Finish, ritual = false) {
+  const nails = ritual ? ritualNails : classic
   const tint = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
   const layer = document.createElement('canvas')
   layer.width = 800
   layer.height = 940
   const paint = layer.getContext('2d', { willReadFrequently: true })
   if (!paint) return
-  paint.drawImage(photo, -1400, -260, 2560, 1440)
+  if (ritual) paint.drawImage(photo, -800, -640, 2336, 1752)
+  else paint.drawImage(photo, -1400, -260, 2560, 1440)
   const original = paint.getImageData(0, 0, 800, 940).data
   paint.clearRect(0, 0, 800, 940)
   // Feather the enamel into the cuticle. A softer edge matches the out-of-focus thumb.
@@ -68,14 +87,17 @@ export function paintPolish(ctx: CanvasRenderingContext2D, photo: HTMLImageEleme
     }
   }
   paint.putImageData(image, 0, 0)
-  ctx.drawImage(layer, 1050, 195, 600, 705)
+  const [x,y,w,h] = ritual ? ritualCrop : classicCrop
+  ctx.drawImage(layer, x,y,w,h)
 }
 
 // Render only the small polish crop on pointer movement, keeping the baked texture intact.
-export function reflectPolish(ctx: CanvasRenderingContext2D, finish: Finish, tilt: number) {
+export function reflectPolish(ctx: CanvasRenderingContext2D, finish: Finish, tilt: number, ritual = false) {
+  const nails = ritual ? ritualNails : classic
   if (finish === 'matte') return
   ctx.save()
-  ctx.translate(1050, 195)
+  const [x,y] = ritual ? ritualCrop : classicCrop
+  ctx.translate(x,y)
   ctx.scale(.75, .75)
   ctx.globalCompositeOperation = 'screen'
   for (const nail of nails) {

@@ -3,7 +3,7 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { FINISH_OPTIONS, SHADES } from '../data'
-import { paintPolish, reflectPolish } from './paintPolish'
+import { classicCrop, ritualCrop, paintPolish, reflectPolish } from './paintPolish'
 import styles from '../site.module.css'
 import s from '../story.module.css'
 
@@ -11,7 +11,7 @@ type Shade = (typeof SHADES)[number]
 type Finish = (typeof FINISH_OPTIONS)[number]['id']
 type Selection = { shade: Shade; finish: Finish }
 
-export function HandPreview({ shade, finish }: Selection) {
+export function HandPreview({ shade, finish, ritual = false }: Selection & { ritual?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const painted = useRef(false)
   useEffect(() => {
@@ -26,10 +26,12 @@ export function HandPreview({ shade, finish }: Selection) {
     const surface = next.getContext('2d')
     if (!surface) return
     let raf = 0, tilt = 0, ready = false
+    const [x0,y0,w,h] = ritual ? ritualCrop : classicCrop
     const draw = () => {
       raf = 0
-      ctx.drawImage(next, 1050, 195, 600, 705, 1050, 195, 600, 705)
-      if (!reduce.matches) reflectPolish(ctx, finish, tilt)
+      ctx.clearRect(x0,y0,w,h)
+      ctx.drawImage(next,x0,y0,w,h,x0,y0,w,h)
+      if (!reduce.matches) reflectPolish(ctx, finish, tilt, ritual)
     }
     const move = (event: PointerEvent) => {
       if (!ready || reduce.matches || finish === 'matte') return
@@ -44,7 +46,7 @@ export function HandPreview({ shade, finish }: Selection) {
     }
     photo.onload = () => {
       surface.drawImage(photo, 0, 0, next.width, next.height)
-      if (shade.id !== 'sakura' || finish !== 'gloss') paintPolish(surface, photo, shade.hex, finish)
+      if (shade.id !== 'sakura' || finish !== 'gloss') paintPolish(surface, photo, shade.hex, finish, ritual)
       if (!painted.current || reduce.matches) {
         ctx.drawImage(next, 0, 0)
         painted.current = ready = true
@@ -59,29 +61,29 @@ export function HandPreview({ shade, finish }: Selection) {
           return
         }
         // The diagonal edge follows the brush across the nail beds.
-        const edge = 1030 + 820*t
+        const edge = x0 - 20 + 820*t
         ctx.save()
         ctx.beginPath()
-        ctx.moveTo(1050, 195)
-        ctx.lineTo(edge, 195)
-        ctx.lineTo(edge-165, 900)
-        ctx.lineTo(1050, 900)
+        ctx.moveTo(x0,y0)
+        ctx.lineTo(edge,y0)
+        ctx.lineTo(edge-165,y0+h)
+        ctx.lineTo(x0,y0+h)
         ctx.clip()
-        ctx.drawImage(next, 1050, 195, 600, 705, 1050, 195, 600, 705)
+        ctx.drawImage(next, x0,y0,w,h,x0,y0,w,h)
         ctx.restore()
         raf = requestAnimationFrame(wipe)
       }
       raf = requestAnimationFrame(wipe)
     }
-    photo.src = '/hero/desktop/0193.webp'
+    photo.src = ritual ? '/hero/ritual-5.webp' : '/hero/desktop/0193.webp'
     window.addEventListener('pointermove', move, { passive:true })
     return () => {
       photo.onload = null
       cancelAnimationFrame(raf)
       window.removeEventListener('pointermove', move)
     }
-  }, [shade, finish])
-  return <canvas className={s.hand} width={1920} height={1080} ref={ref} />
+  }, [shade, finish, ritual])
+  return <canvas className={s.hand} width={ritual ? 1752 : 1920} height={ritual ? 1314 : 1080} ref={ref} />
 }
 
 export function GelStudio({shade, finish, pickShade, pickFinish}: Selection & {
