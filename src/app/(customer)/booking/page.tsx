@@ -2,6 +2,7 @@
 import { bookingDates } from '@/lib/booking/closures'
 import { useClosures } from '@/lib/booking/useClosures'
 import { loadSlots } from '@/lib/booking/loadSlots'
+import { measureAppointment } from '@/components/ChatGPTPixel'
 import { Suspense, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useSearchParams, useRouter } from 'next/navigation'
@@ -168,6 +169,7 @@ function BookingContent() {
     })
     const data = await res.json()
     if (!res.ok) { setError(data.error || 'เกิดข้อผิดพลาด'); setLoading(false); return }
+    if (data.booking_no) measureAppointment()
     const params = new URLSearchParams({
       no: data.booking_no,
       service: selectedServiceNames,
@@ -244,7 +246,7 @@ function BookingContent() {
                     <p className="text-xs text-[var(--color-site-gray)] mt-1">ระยะเวลา {s.duration} นาที</p>
                   </div>
                   <div className={styles.price}>
-                    {s.price != null && <span>{s.price.toLocaleString()} ฿</span>}
+                    <span>{s.price ? s.price.toLocaleString() + ' ฿' : '—'}</span>
                     {selected ? <Check size={18} /> : <Plus size={18} />}
                   </div>
                 </button>

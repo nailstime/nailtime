@@ -50,7 +50,7 @@ export function ServiceMenu({ services }: { services: Service[] }) {
                 {service.description && <small>{service.description}</small>}
               </span>
               <span className={s.duration}>{service.duration} นาที</span>
-              <span className={s.price}>{service.price !== null ? '฿' + service.price.toLocaleString('th-TH') : 'สอบถาม'}</span>
+              <span className={s.price}>{service.price ? '฿' + service.price.toLocaleString('th-TH') : '—'}</span>
               <ArrowUpRight size={17} aria-hidden="true" />
             </>
           )

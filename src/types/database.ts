@@ -6,7 +6,12 @@ export type UserRole = 'customer' | 'admin'
 export interface Database {
   public: {
     Enums: Record<string, never>
-    Functions: Record<string, never>
+    Functions: {
+      move_admin_service: {
+        Args: { expected_ids: string[]; source_position: number; direction: number }
+        Returns: boolean
+      }
+    }
     CompositeTypes: Record<string, never>
     Tables: {
       shop_closures: {

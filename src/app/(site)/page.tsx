@@ -121,7 +121,7 @@ export default async function HomePage() {
                 name: 'บริการทำเล็บและสปา Nail Time & Spa',
                 itemListElement: services.map((service) => ({
                   '@type': 'Offer',
-                  ...(service.price !== null
+                  ...(service.price
                     ? {
                         price: service.price,
                         priceCurrency: 'THB',

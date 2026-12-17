@@ -2,6 +2,7 @@ import { defaultShareImage } from '@/lib/shareImage'
 import type { Metadata, Viewport } from 'next'
 import { Montserrat, Fraunces, Kanit, Noto_Serif_Thai } from 'next/font/google'
 import Script from 'next/script'
+import { ChatGPTPixel } from '@/components/ChatGPTPixel'
 import './globals.css'
 
 const FB_PIXEL_ID = process.env.NEXT_PUBLIC_FB_PIXEL_ID
@@ -81,6 +82,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="th" data-scroll-behavior="smooth" className={`${montserrat.variable} ${fraunces.variable} ${kanit.variable} ${notoSerifThai.variable}`}>
       <body className="font-sans antialiased min-h-full">
+        <ChatGPTPixel />
         {children}
         <Script id="gtag" strategy="afterInteractive" src="https://www.googletagmanager.com/gtag/js?id=AW-18147547311" />
         <Script id="gtag-init" strategy="afterInteractive">{`

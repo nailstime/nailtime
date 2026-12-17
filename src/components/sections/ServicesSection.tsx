@@ -33,11 +33,9 @@ export function ServicesSection({ services }: { services: Service[] }) {
                 <strong className="text-sm font-semibold text-site-dark group-hover:text-sand transition-colors duration-300">
                   {s.name}
                 </strong>
-                {s.price !== null && (
-                  <span className="text-xs font-semibold text-sand whitespace-nowrap">
-                    {s.price.toLocaleString()} บาท
-                  </span>
-                )}
+                <span className="text-xs font-semibold text-sand whitespace-nowrap">
+                  {s.price ? s.price.toLocaleString() + ' บาท' : '—'}
+                </span>
               </div>
               {s.description && (
                 <p className="text-xs text-site-gray mt-0.5">{s.description}</p>

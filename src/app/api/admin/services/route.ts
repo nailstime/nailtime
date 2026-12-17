@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import type { Database } from '@/types/database'
 
-type ServicePayload = Database['public']['Tables']['services']['Insert']
+type ServicePayload = Omit<Database['public']['Tables']['services']['Insert'], 'sort_order'>
 type NormalizedServicePayload = { data: ServicePayload } | { error: string }
 
 async function requireAdmin() {
@@ -25,13 +25,12 @@ function normalizeServicePayload(body: Record<string, unknown>): NormalizedServi
   const name_en = String(body.name_en ?? '').trim() || null
   const description = String(body.description ?? '').trim() || null
   const duration = Number(body.duration)
-  const priceValue = body.price === '' || body.price === null || body.price === undefined ? null : Number(body.price)
-  const sort_order = Number(body.sort_order ?? 0)
+  const priceValue = Number(body.price ?? 0)
 
   if (!name) return { error: 'Service name is required' }
   if (!Number.isFinite(duration) || duration < 15) return { error: 'Duration must be at least 15 minutes' }
   if (duration % 15 !== 0) return { error: 'Duration must be divisible by 15 minutes' }
-  if (priceValue !== null && (!Number.isFinite(priceValue) || priceValue < 0)) return { error: 'Price must be zero or more' }
+  if (!Number.isFinite(priceValue) || priceValue < 0) return { error: 'Price must be zero or more' }
 
   return {
     data: {
@@ -41,7 +40,6 @@ function normalizeServicePayload(body: Record<string, unknown>): NormalizedServi
       duration,
       price: priceValue,
       is_active: Boolean(body.is_active ?? true),
-      sort_order: Number.isFinite(sort_order) ? sort_order : 0,
     },
   }
 }
@@ -56,13 +54,35 @@ export async function POST(request: Request) {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = supabase.from('services') as any
+  const last = await db.select('sort_order').order('sort_order', { ascending: false, nullsFirst: false }).limit(1).maybeSingle()
+  if (last.error) return NextResponse.json({ error: 'อ่านลำดับบริการไม่สำเร็จ' }, { status: 500 })
   const { data, error } = await db
-    .insert(payload.data)
+    .insert({ ...payload.data, sort_order: (last.data?.sort_order ?? 0) + 1 })
     .select()
     .single()
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json(data, { status: 201 })
+}
+
+export async function PUT(request: Request) {
+  const supabase = await requireAdmin()
+  if (!supabase) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+  const body = await request.json().catch(() => null)
+  const { ids, index, direction } = body ?? {}
+  if (!Array.isArray(ids) || !ids.every(id => typeof id === 'string' && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))
+    || !Number.isInteger(index) || ![-1, 1].includes(direction) || !ids[index] || !ids[index + direction]) {
+    return NextResponse.json({ error: 'ลำดับบริการไม่ถูกต้อง' }, { status: 400 })
+  }
+  // The project's partial table relationships prevent inference for rpc().
+  const args: Database['public']['Functions']['move_admin_service']['Args'] = {
+    expected_ids: ids, source_position: index + 1, direction,
+  }
+  const { data, error } = await supabase.rpc('move_admin_service', args as never)
+  if (error) return NextResponse.json({ error: 'บันทึกลำดับไม่สำเร็จ กรุณาลองอีกครั้ง' }, { status: 500 })
+  if (!data) return NextResponse.json({ error: 'รายการมีการเปลี่ยนแปลง กรุณาเลื่อนอีกครั้ง' }, { status: 409 })
+  return NextResponse.json({ ok: true })
 }
 
 export async function PATCH(request: Request) {

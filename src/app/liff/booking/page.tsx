@@ -203,7 +203,7 @@ export default function LiffBookingPage() {
                     <p className="font-semibold text-site-dark">{s.name}</p>
                     <p className="text-xs text-site-gray">{s.duration} นาที</p>
                   </div>
-                  {s.price && <p className="text-sand font-bold">{s.price.toLocaleString()} ฿</p>}
+                  <p className="text-sand font-bold">{s.price ? s.price.toLocaleString() + ' ฿' : '—'}</p>
                 </button>
               ))}
             </div>
@@ -274,8 +274,8 @@ export default function LiffBookingPage() {
               <div className="flex justify-between"><span className="text-site-gray">บริการ</span><span className="font-medium">{selectedService?.name}</span></div>
               <div className="flex justify-between"><span className="text-site-gray">วันที่</span><span className="font-medium">{formatDateThai(selectedSlot!.slot_date)}</span></div>
               <div className="flex justify-between"><span className="text-site-gray">เวลา</span><span className="font-medium">{formatTime(selectedSlot!.start_time)} – {formatTime(selectedSlot!.end_time)}</span></div>
-              {selectedService?.price && (
-                <div className="flex justify-between border-t border-sand/10 pt-3"><span className="text-site-gray">ราคา</span><span className="font-bold text-sand">{selectedService.price.toLocaleString()} ฿</span></div>
+              {selectedService && (
+                <div className="flex justify-between border-t border-sand/10 pt-3"><span className="text-site-gray">ราคา</span><span className="font-bold text-sand">{selectedService.price ? selectedService.price.toLocaleString() + ' ฿' : '—'}</span></div>
               )}
             </div>
             <button onClick={handleBook} disabled={loading || !liffReady}

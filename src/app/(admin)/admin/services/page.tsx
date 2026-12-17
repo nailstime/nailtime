@@ -9,6 +9,7 @@ export default async function AdminServicesPage() {
     .select('*')
     .order('sort_order')
     .order('created_at')
+    .order('id')
 
   return <ServicesClient services={services ?? []} />
 }

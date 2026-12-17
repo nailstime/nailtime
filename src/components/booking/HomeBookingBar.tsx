@@ -191,7 +191,7 @@ export function HomeBookingBar() {
                   >
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold text-site-dark">{service.name}</span>
-                      <span className="block text-xs text-site-gray">{service.duration} นาที{service.price ? ` · ${service.price.toLocaleString()} บาท` : ''}</span>
+                      <span className="block text-xs text-site-gray">{service.duration} นาที · {service.price ? service.price.toLocaleString() + ' บาท' : '—'}</span>
                     </span>
                     <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${selected ? 'border-sand bg-sand text-white' : 'border-sand/30 text-transparent'}`}>
                       <Check size={13} />
