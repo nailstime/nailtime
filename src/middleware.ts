@@ -24,13 +24,16 @@ export async function middleware(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
 
   if (request.nextUrl.pathname.startsWith('/admin')) {
+    const login = new URL('/login', request.url)
+    login.searchParams.set('redirect', request.nextUrl.pathname)
     if (!user) {
-      return NextResponse.redirect(new URL('/login?redirect=/admin', request.url))
+      return NextResponse.redirect(login)
     }
-    const { data: profile } = await supabase
+    const { data: profile, error } = await supabase
       .from('profiles').select('role').eq('id', user.id).single() as { data: { role: string } | null; error: unknown }
     if (profile?.role !== 'admin') {
-      return NextResponse.redirect(new URL('/', request.url))
+      login.searchParams.set('reason', error ? 'profile' : 'role')
+      return NextResponse.redirect(login)
     }
   }
 

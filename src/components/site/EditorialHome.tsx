@@ -19,7 +19,10 @@ import s from './editorial.module.css'
 
 import type { MenuService as Service } from '@/lib/webCatalog'
 
-export function EditorialHome({ services }: { services: Service[] }) {
+import { Promotions } from './Promotions'
+import type { Promotion } from '@/lib/promotions'
+
+export function EditorialHome({ services, promotions }: { services: Service[]; promotions: Promotion[] }) {
   return (
     <div className={`${base.root} ${s.page} ${anuphan.variable} ${shippori.variable}`}>
       <BookingChoice>
@@ -37,6 +40,7 @@ export function EditorialHome({ services }: { services: Service[] }) {
           <HomeBookingBar />
         </section>
         </StoryHero>
+        {promotions.length > 0 && <Promotions items={promotions} />}
 
         <section id="register" className={s.offer}>
           <div className={s.voucher}>

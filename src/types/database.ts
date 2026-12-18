@@ -18,6 +18,12 @@ export interface Database {
     }
     CompositeTypes: Record<string, never>
     Tables: {
+      website_promotions: {
+        Row: import('@/lib/promotions').Promotion
+        Insert: Omit<import('@/lib/promotions').Promotion, 'created_at'>
+        Update: Partial<import('@/lib/promotions').Promotion>
+        Relationships: []
+      }
       shop_closures: {
         Row: {
           id: string

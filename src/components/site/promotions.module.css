@@ -1,0 +1,40 @@
+.gift,.action,.later,.close,.pages button { display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:44px; cursor:pointer }
+.gift,.action { background:#762d43; color:#fffaf4; font-size:14px; padding:0 21px }
+.gift { position:fixed; z-index:44; bottom:calc(100px + env(safe-area-inset-bottom)); right:24px; border:1px solid #ffefe582; border-radius:32px; box-shadow:0 5px 20px #40232c25 }
+.gift:hover,.action:hover { background:#572032 }
+:global(body:has(dialog[open], input:focus, textarea:focus, select:focus)) .gift { visibility:hidden }
+:global(html):has(.dialog[open]) { overflow:hidden }
+.dialog { margin:auto; padding:0; border:none; width:min(85vw,1100px); max-height:90dvh; background:#fcf7f0; color:#482333; overflow:auto; overscroll-behavior:contain }
+.dialog::backdrop { background:#29121e99; backdrop-filter:blur(6px) }
+.panel { position:relative }
+.close { position:sticky; float:right; top:12px; margin:12px 12px -56px 0; width:44px; z-index:2; border-radius:50%; background:#fffaf2; color:#672039; box-shadow:0 1px 9px #38162718 }
+.offer { display:grid; grid-template-columns:1.05fr 1fr; min-height:min(66dvh,620px); background:#fcf7f0; color:#482333 }
+.offer picture { position:relative; min-width:0 }
+.offer img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.copy { display:flex; flex-direction:column; justify-content:center; align-items:center; padding:60px 10% 36px; text-align:center; overflow-wrap:anywhere; min-width:0 }
+.brand { font-size:10px; letter-spacing:.26em; color:#805a35 }
+.brand::after { content:''; display:block; margin:20px auto; width:38px; height:1px; background:#c29b71 }
+.copy h2 { font:400 clamp(30px,3.5vw,58px)/1.2 var(--font-fraunces, Georgia),var(--font-thai-modern,sans-serif),serif; text-wrap:balance }
+.copy p { white-space:pre-line; font-size:16px; line-height:1.75; padding-top:18px }
+.copy small { font-size:13px; margin:18px 0 26px; color:#795962 }
+.action { min-height:48px; padding:10px 28px; max-width:100% }
+.later { margin-top:6px; font-size:13px; color:#73535e }
+.pages { display:flex; align-items:center; justify-content:center; gap:12px; font-size:13px; border-top:1px solid #eadbd5 }
+.pages button { width:48px }
+.banner { max-width:1240px; margin:32px auto; padding:0 4vw }
+.banner .offer { min-height:360px }
+.banner .copy { padding-block:36px }
+@media(max-width:700px) {
+  .dialog { width:94vw; max-width:94vw; max-height:94dvh }
+  .offer { grid-template-columns:100%; min-height:0 }
+  .offer picture { height:min(40dvh,100vw) }
+  .copy { padding:24px 20px 14px }
+  .copy p { padding-top:10px; font-size:15px }
+  .copy small { margin:12px 0 16px }
+  .brand::after { margin:12px auto }
+  .gift { right:12px; bottom:calc(82px + env(safe-area-inset-bottom)); padding:0 15px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .dialog[open] { animation:appear .35s ease-out }
+  @keyframes appear { from { opacity:0; transform:scale(.97) } }
+}

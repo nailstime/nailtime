@@ -1,4 +1,5 @@
 import type { MenuService } from '@/lib/webCatalog'
+import { thaiDay, type Promotion } from '@/lib/promotions'
 import { defaultShareImage, shareImage } from '@/lib/shareImage'
 import { createClient } from '@/lib/supabase/server'
 import type { Metadata } from 'next'
@@ -51,11 +52,17 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const supabase = await createClient()
-  const { data } = await supabase.from('services')
+  const today = thaiDay()
+  const [{ data }, campaigns] = await Promise.all([supabase.from('services')
     .select('id, name, name_en, description, duration, price, is_bookable, web_featured, category:web_categories!inner(id,name,position)')
     .eq('is_active', true).eq('web_visible', true)
-    .order('web_order').order('created_at').order('id')
+    .order('web_order').order('created_at').order('id'),
+    supabase.from('website_promotions').select('*').eq('enabled', true)
+      .lte('starts_on', today).gte('ends_on', today).order('created_at', { ascending: false }),
+  ])
   const services = (data ?? []) as MenuService[]
+  const promotions = ((campaigns.data ?? []) as Promotion[]).filter(p =>
+    p.destination !== 'service' || services.some(s => s.id === p.service_id && s.is_bookable))
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -186,6 +193,6 @@ export default async function HomePage() {
   return <>
     <link rel="preload" as="image" href="/hero/ivory.webp" fetchPriority="high" />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-    <EditorialHome services={services} />
+    <EditorialHome services={services} promotions={promotions} />
   </>
 }

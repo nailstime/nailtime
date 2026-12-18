@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CalendarDays, CalendarOff, LayoutDashboard, LogOut, Scissors, Globe2 } from 'lucide-react'
+import { CalendarDays, CalendarOff, LayoutDashboard, LogOut, Scissors, Globe2, Gift } from 'lucide-react'
 import { HeaderBrand } from '@/components/site/Brand'
 
 const links = [
@@ -10,6 +10,7 @@ const links = [
   { href: '/admin/bookings', label: 'การจอง', icon: CalendarDays },
   { href: '/admin/closures', label: 'วันหยุด', icon: CalendarOff },
   { href: '/admin/services', label: 'บริการ', icon: Scissors },
+  { href: '/admin/promotions', label: 'โปรโมชั่น', icon: Gift },
   { href: '/admin/seo', label: 'SEO', icon: Globe2 },
 ]
 
@@ -22,7 +23,7 @@ export default function AdminHeader() {
           <HeaderBrand />
           <span className="border-l border-[#dfcecf] pl-3 font-sans text-[10px] tracking-[.16em] text-[#784256] max-[370px]:hidden md:hidden lg:block">ADMIN</span>
         </Link>
-        <nav aria-label="เมนูผู้ดูแล" className="order-last flex w-full justify-between gap-2 md:order-none md:w-auto md:self-stretch md:gap-3 lg:gap-6">
+        <nav aria-label="เมนูผู้ดูแล" className="order-last flex w-full justify-between gap-2 overflow-x-auto whitespace-nowrap lg:order-none lg:w-auto lg:self-stretch lg:gap-6">
           {links.map(({href, label, icon: Icon}) => (
             <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}
               className="flex items-center gap-1.5 border-b-2 border-transparent py-3 text-sm text-[#705f64] hover:text-[#762d43] aria-[current=page]:border-[#762d43] aria-[current=page]:font-medium aria-[current=page]:text-[#762d43]">
