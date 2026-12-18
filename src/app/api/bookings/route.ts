@@ -1,5 +1,5 @@
 import { createAdminClient, createClient } from '@/lib/supabase/server'
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { getBookableSlots, getBookableSlotsForServices } from '@/lib/booking/availability'
 import { notifyNewBooking } from '@/lib/telegram'
 
@@ -74,8 +74,8 @@ export async function POST(request: Request) {
   if (error?.message === 'SHOP_CLOSED') return NextResponse.json({ error: 'ร้านหยุดในช่วงนี้ กรุณาเลือกเวลาอื่น' }, { status: 409 })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-  // Fire-and-forget Telegram notification (don't block response)
-  notifyNewBooking({
+  // Keep the function alive until Telegram responds without delaying the guest.
+  after(() => notifyNewBooking({
     booking_no: data.booking_no,
     guest_name: data.guest_name ?? '—',
     guest_phone: data.guest_phone ?? null,
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
     start_time: data.start_time,
     end_time: data.end_time,
     note: data.note ?? null,
-  }).catch(() => {})
+  }))
 
   return NextResponse.json({ booking_no: data.booking_no }, { status: 201 })
 }

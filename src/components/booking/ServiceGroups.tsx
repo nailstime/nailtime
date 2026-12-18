@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { groupServices, type WebService } from '@/lib/webCatalog'
 
 export function useWebServices() {
@@ -28,31 +28,50 @@ export function ServiceGroups({ services, selected = [], children }: {
   selected?: string[]
   children: (item: WebService) => ReactNode
 }) {
-  const [search, setSearch] = useState('')
-  const query = search.trim().toLowerCase()
-  const groups = groupServices(services).map(group => ({
-    ...group,
-    items: group.items.filter(item =>
-      [group.name, item.name, item.name_en].some(label => label?.toLowerCase().includes(query))),
-  })).filter(group => group.items.length)
-  if (!services.length) return null
+    const [category, setCategory] = useState('all')
+  const id = useId()
+  const groups = groupServices(services)
+  if (!groups.length) return null
+  if (groups.length === 1) return <div>{groups[0].items.map(children)}</div>
+
+  const tabs = [{ id: 'all', name: 'ทั้งหมด', items: groups.flatMap(group => group.items) }, ...groups]
+  const active = tabs.find(tab => tab.id === category) ?? tabs[0]
+
   return (
-    <div className="space-y-2">
-      <input type="search" value={search} placeholder="ค้นหาบริการหรือหมวด" aria-label="ค้นหาบริการหรือหมวด"
-        onChange={event => setSearch(event.target.value)}
-        className="w-full rounded-lg border border-[#eadedb] bg-white px-3 py-2.5 text-base text-[#40232c] focus:outline-[#762d43]" />
-      {!groups.length && <p role="status" className="px-3 py-4 text-sm">ไม่พบบริการ ลองค้นหาด้วยคำอื่น</p>}
-      {groups.map((group, index) => {
-        const count = group.items.filter(item => selected.includes(item.id)).length
-        return <details key={group.id + (query ? '-search' : '')}
-          open={!!query || index === 0 || count > 0} className="border-b border-[#eadedb]">
-          <summary className="cursor-pointer py-3 px-2 text-sm font-semibold text-[#762d43]">
-            <span className="float-right text-xs font-normal leading-5">{count ? 'เลือกแล้ว ' + count + ' / ' : ''}{group.items.length} รายการ</span>
-            {group.name}
-          </summary>
-          {group.items.map(children)}
-        </details>
-      })}
+    <div>
+      <div role="tablist" aria-label="หมวดบริการ"
+        className="flex flex-wrap gap-x-3 sm:gap-x-5 border-b border-[#eadedb]">
+        {tabs.map((tab, index) => {
+          const count = tab.id === 'all' ? 0 : tab.items.filter(item => selected.includes(item.id)).length
+          return (
+            <button key={tab.id} type="button" role="tab" id={id + tab.id}
+              aria-selected={active === tab} aria-controls={id + 'panel'}
+              tabIndex={active === tab ? 0 : -1}
+              onClick={() => setCategory(tab.id)}
+              onKeyDown={event => {
+                const next = {
+                  ArrowLeft: (index + tabs.length - 1) % tabs.length,
+                  ArrowRight: (index + 1) % tabs.length,
+                  Home: 0,
+                  End: tabs.length - 1,
+                }[event.key]
+                if (next === undefined) return
+                event.preventDefault()
+                setCategory(tabs[next].id)
+                document.getElementById(id + tabs[next].id)?.focus()
+              }}
+              className="relative min-h-11 max-w-full break-words border-b-2 border-transparent px-1 text-sm font-medium text-stone-600 hover:text-[#762d43] aria-selected:border-[#762d43] aria-selected:text-[#762d43]">
+              {tab.name}
+              {count > 0 && <span className="absolute top-1.5 right-0 size-1.5 rounded-full bg-[#762d43]">
+                <span className="sr-only">เลือกแล้ว {count} รายการ</span>
+              </span>}
+            </button>
+          )
+        })}
+      </div>
+      <div role="tabpanel" id={id + 'panel'} aria-labelledby={id + active.id}>
+        {active.items.map(children)}
+      </div>
     </div>
   )
 }

@@ -1,10 +1,11 @@
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN
 const CHAT_ID = process.env.TELEGRAM_CHAT_ID
 
-function tgFetch(method: string, body: object) {
+function tgFetch(method: string, body: object, signal?: AbortSignal) {
   if (!TOKEN) return Promise.resolve()
   return fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, {
     method: 'POST',
+    signal,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   }).catch(() => {})
@@ -22,7 +23,12 @@ export type BookingNotification = {
 }
 
 export async function notifyNewBooking(b: BookingNotification) {
-  if (!TOKEN || !CHAT_ID) return
+  if (!TOKEN || !CHAT_ID) {
+    console.error('Telegram booking configuration missing', {
+      booking: b.booking_no, tokenMissing: !TOKEN, chatMissing: !CHAT_ID,
+    })
+    return
+  }
 
   const date = new Date(b.slot_date + 'T00:00:00').toLocaleDateString('th-TH', {
     weekday: 'short', day: 'numeric', month: 'short',
@@ -30,23 +36,36 @@ export async function notifyNewBooking(b: BookingNotification) {
   const time = `${b.start_time.slice(0, 5)}–${b.end_time.slice(0, 5)}`
 
   const lines = [
-    `🔔 *การจองใหม่* — \`${b.booking_no}\``,
+    `🔔 การจองใหม่ — ${b.booking_no}`,
     `👤 ${b.guest_name}${b.guest_phone ? `  ·  ${b.guest_phone}` : ''}`,
     `💅 ${b.service_name}`,
     `📅 ${date}  ·  ⏰ ${time}`,
-    b.note ? `📝 _${b.note}_` : null,
+    b.note ? `📝 ${b.note}` : null,
   ].filter(Boolean).join('\n')
 
-  await tgFetch('sendMessage', {
+  // Plain text keeps names and notes from breaking Telegram's Markdown parser.
+  const response = await tgFetch('sendMessage', {
     chat_id: CHAT_ID,
     text: lines,
-    parse_mode: 'Markdown',
     reply_markup: {
       inline_keyboard: [[
         { text: '✅ ยืนยันคิว', callback_data: `confirm:${b.booking_no}` },
         { text: '❌ ยกเลิก',    callback_data: `cancel:${b.booking_no}` },
       ]],
     },
+  }, AbortSignal.timeout(8000))
+
+  // Do not log the request URL, Telegram response body or customer details.
+  const result = await response?.json().catch(() => null)
+  if (!response?.ok || result?.ok !== true) {
+    console.error('Telegram booking notification failed', {
+      booking: b.booking_no, status: response?.status ?? 'network_or_timeout',
+      code: result?.error_code,
+    })
+    return
+  }
+  console.info('Telegram booking notification accepted', {
+    booking: b.booking_no, messageId: result.result?.message_id,
   })
 }
 
