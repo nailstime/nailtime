@@ -7,6 +7,10 @@ export interface Database {
   public: {
     Enums: Record<string, never>
     Functions: {
+      move_promotion: {
+        Args: { expected_ids: string[]; source_index: number; direction: number }
+        Returns: boolean
+      }
       move_web_item: {
         Args: { expected_ids: string[]; source_position: number; direction: number; categories: boolean; group_id: string | null }
         Returns: boolean
@@ -19,7 +23,7 @@ export interface Database {
     CompositeTypes: Record<string, never>
     Tables: {
       website_promotions: {
-        Row: import('@/lib/promotions').Promotion
+        Row: import('@/lib/promotions').Promotion & { sort_order: number }
         Insert: Omit<import('@/lib/promotions').Promotion, 'created_at'>
         Update: Partial<import('@/lib/promotions').Promotion>
         Relationships: []

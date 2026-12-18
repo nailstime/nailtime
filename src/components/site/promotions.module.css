@@ -19,8 +19,13 @@
 .copy small { font-size:13px; margin:18px 0 26px; color:#795962 }
 .action { min-height:48px; padding:10px 28px; max-width:100% }
 .later { margin-top:6px; font-size:13px; color:#73535e }
-.pages { display:flex; align-items:center; justify-content:center; gap:12px; font-size:13px; border-top:1px solid #eadbd5 }
-.pages button { width:48px }
+.slide { touch-action:pan-y pinch-zoom }
+.pages { position:sticky; bottom:0; display:flex; align-items:center; justify-content:center; background:#fcf7f0; border-top:1px solid #eadbd5 }
+.pages > button { width:44px; flex:none }
+.dots { display:flex; flex-wrap:wrap; justify-content:center; align-items:center }
+.dots button { width:26px; min-height:32px }
+.dots button::before { content:''; width:8px; height:8px; border-radius:8px; background:#c8aaa9 }
+.dots button[aria-current]::before { background:#762d43; width:19px }
 .banner { max-width:1240px; margin:32px auto; padding:0 4vw }
 .banner .offer { min-height:360px }
 .banner .copy { padding-block:36px }

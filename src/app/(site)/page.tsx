@@ -58,7 +58,8 @@ export default async function HomePage() {
     .eq('is_active', true).eq('web_visible', true)
     .order('web_order').order('created_at').order('id'),
     supabase.from('website_promotions').select('*').eq('enabled', true)
-      .lte('starts_on', today).gte('ends_on', today).order('created_at', { ascending: false }),
+      .lte('starts_on', today).gte('ends_on', today)
+      .order('sort_order').order('created_at', { ascending: false }).order('id'),
   ])
   const services = (data ?? []) as MenuService[]
   const promotions = ((campaigns.data ?? []) as Promotion[]).filter(p =>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, ChevronLeft, ChevronRight, Gift, X } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Gift, Pause, Play, X } from 'lucide-react'
 import { thaiDay, validLink, type Promotion } from '@/lib/promotions'
 import { getSupabaseUrl } from '@/lib/supabase/url'
 import { SHOP } from './data'
@@ -41,29 +41,80 @@ function Offer({ item, close, preview }: { item: Promotion; close?: () => void; 
   </article>
 }
 
+const seenKey = 'nailtime:promotions:seen'
+function testingPopup() {
+  return new URLSearchParams(location.search).get('previewPromo') === '1'
+}
+function markSeen(preview?: boolean) {
+  if (preview || testingPopup()) return
+  try { localStorage.setItem(seenKey, thaiDay()) } catch {}
+}
+
 export function PromoDialog({ items, start, dismiss, preview }: {
   items: Promotion[]; start: number; dismiss: () => void; preview?: boolean
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const touch = useRef<{ x: number; y: number } | null>(null)
   const [index, setIndex] = useState(start)
+  const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const item = items[index]
+  const count = items.length
   useEffect(() => {
     dialog.current?.showModal()
-  }, [])
+    markSeen(preview)
+  }, [preview])
   useEffect(() => {
-    if (preview || new URLSearchParams(location.search).get('previewPromo') === '1') return
-    try { localStorage.setItem('promo:' + item.id, thaiDay()) } catch {}
-  }, [item.id, preview])
-  function close() { dialog.current?.close() }
-  return <dialog ref={dialog} aria-label={item.headline} className={s.dialog} onClose={dismiss}
+    if (count < 2 || paused) return
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setIndex(i => (i + 1) % count)
+    }, 5000)
+    return () => window.clearInterval(timer)
+  }, [count, paused])
+  function select(next: number) {
+    setPaused(true)
+    setIndex((next + count) % count)
+    if (dialog.current) dialog.current.scrollTop = 0
+  }
+  function close() { markSeen(preview); dialog.current?.close() }
+  return <dialog ref={dialog} aria-label={item.headline} className={s.dialog} onClose={dismiss} onCancel={() => markSeen(preview)}
+    onKeyDown={event => {
+      if (event.key === 'ArrowLeft') select(index - 1)
+      else if (event.key === 'ArrowRight') select(index + 1)
+      else if (event.key === 'Tab') setPaused(true)
+    }}
     onClick={event => { if (event.target === event.currentTarget) close() }}>
     <div className={preview && item.placement === 'banner' ? s.banner : s.panel}>
       <button type="button" className={s.close} onClick={close} aria-label="ปิดโปรโมชั่น"><X size={21} /></button>
-      <div aria-live="polite"><Offer item={item} close={item.placement === 'banner' ? undefined : close} preview={preview} /></div>
-      {items.length > 1 && <div className={s.pages}>
-        <button type="button" aria-label="โปรโมชั่นก่อนหน้า" onClick={() => setIndex((index + items.length - 1) % items.length)}><ChevronLeft /></button>
-        {index + 1} / {items.length}
-        <button type="button" aria-label="โปรโมชั่นถัดไป" onClick={() => setIndex((index + 1) % items.length)}><ChevronRight /></button>
+      <div aria-live={paused ? 'polite' : 'off'} className={s.slide}
+        onPointerDown={() => setPaused(true)}
+        onWheel={() => setPaused(true)}
+        onTouchStart={event => {
+          const t = event.touches[0]
+          touch.current = count > 1 && event.touches.length === 1 ? { x:t.clientX, y:t.clientY } : null
+        }}
+        onTouchCancel={() => { touch.current = null }}
+        onTouchEnd={event => {
+          const origin = touch.current
+          touch.current = null
+          if (!origin) return
+          const t = event.changedTouches[0]
+          const dx = t.clientX - origin.x
+          if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(t.clientY - origin.y) * 1.4) {
+            select(index + (dx < 0 ? 1 : -1))
+          }
+        }}>
+        <Offer item={item} close={item.placement === 'banner' ? undefined : close} preview={preview} />
+      </div>
+      {count > 1 && <div className={s.pages}>
+        <button type="button" aria-label="โปรโมชั่นก่อนหน้า" onClick={() => select(index - 1)}><ChevronLeft /></button>
+        <div className={s.dots}>
+          {items.map((promo, i) => <button key={promo.id} type="button" aria-label={'โปรโมชั่น ' + (i+1) + ' จาก ' + count}
+            aria-current={i === index ? 'true' : undefined} onClick={() => select(i)} />)}
+        </div>
+        <button type="button" aria-label="โปรโมชั่นถัดไป" onClick={() => select(index + 1)}><ChevronRight /></button>
+        <button type="button" aria-label={paused ? 'เล่นต่อ' : 'หยุดเลื่อนอัตโนมัติ'} onClick={() => setPaused(!paused)}>
+          {paused ? <Play size={16} /> : <Pause size={16} />}
+        </button>
       </div>}
     </div>
   </dialog>
@@ -73,16 +124,15 @@ export function Promotions({ items }: { items: Promotion[] }) {
   const offers = items.filter(p => p.placement !== 'banner')
   const [start, setStart] = useState<number | null>(null)
   useEffect(() => {
-    const testing = new URLSearchParams(location.search).get('previewPromo') === '1'
+    const testing = testingPopup()
     if (location.hash || !items.some(p => p.placement === 'popup')) return
     let timer: number
     function open() {
       if (document.hidden || window.scrollY > 80 || document.querySelector('dialog[open], input:focus, textarea:focus, select:focus')) return
-      const index = items.filter(p => p.placement !== 'banner').findIndex(p => {
-        if (p.placement !== 'popup') return false
-        if (testing) return true
-        try { return localStorage.getItem('promo:' + p.id) !== thaiDay() } catch { return true }
-      })
+      if (!testing) {
+        try { if (localStorage.getItem(seenKey) === thaiDay()) return } catch {}
+      }
+      const index = items.filter(p => p.placement !== 'banner').findIndex(p => p.placement === 'popup')
       if (index >= 0) setStart(index)
     }
     function schedule() {

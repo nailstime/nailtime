@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
+import { ChevronUp, ChevronDown } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { thaiDay, validLink, type Promotion } from '@/lib/promotions'
 import { PromoDialog } from '@/components/site/Promotions'
@@ -10,7 +11,7 @@ import type { Database } from '@/types/database'
 type CampaignDB = { public: {
   Tables: Pick<Database['public']['Tables'], 'website_promotions'>
   Views: Record<string, never>
-  Functions: Record<string, never>
+  Functions: Pick<Database['public']['Functions'], 'move_promotion'>
 } }
 
 const placements = { popup: 'ป๊อปอัปพร้อมปุ่มลอย', floating: 'ปุ่มลอยอย่างเดียว', banner: 'แบนเนอร์ใต้ภาพเปิดเว็บ' }
@@ -60,7 +61,8 @@ export default function PromotionsPage() {
   const [busy, setBusy] = useState(true)
   useEffect(() => {
     Promise.all([
-      createClient().from('website_promotions').select('*').order('created_at', { ascending: false }),
+      createClient<CampaignDB>().from('website_promotions').select('*')
+        .order('sort_order').order('created_at', { ascending: false }).order('id'),
       fetch('/api/services').then(res => res.ok ? res.json() : Promise.reject()),
     ]).then(([result, services]) => {
       if (result.error) throw result.error
@@ -86,6 +88,8 @@ export default function PromotionsPage() {
     setBusy(true)
     try {
       const { created_at, ...data } = draft
+      // Only the move RPC should change ordering, even when an older draft is saved.
+      Reflect.deleteProperty(data, 'sort_order')
       data.desktop = await upload(data.desktop)
       data.mobile = data.mobile ? await upload(data.mobile) : null
       if (data.destination !== 'service') data.service_id = null
@@ -96,6 +100,23 @@ export default function PromotionsPage() {
       setRows(created_at ? rows.map(r => r.id === data.id ? row : r) : [row, ...rows])
       edit(null)
     } catch { setError('บันทึกไม่ได้ กรุณาตรวจสอบรูปภาพและสิทธิ์ผู้ดูแล แล้วลองอีกครั้ง') }
+    finally { setBusy(false) }
+  }
+  async function move(index: number, direction: -1 | 1) {
+    if (busy || !rows[index + direction]) return
+    setBusy(true)
+    setError('')
+    try {
+      const { data, error } = await createClient<CampaignDB>().rpc('move_promotion', {
+        expected_ids: rows.map(row => row.id), source_index: index, direction,
+      })
+      if (error) throw error
+      if (!data) return setError('รายการเปลี่ยนไปแล้ว กรุณารีเฟรชก่อนจัดลำดับอีกครั้ง')
+      const next = [...rows]
+      next.splice(index, 1)
+      next.splice(index + direction, 0, rows[index])
+      setRows(next)
+    } catch { setError('บันทึกลำดับไม่ได้ กรุณาลองอีกครั้ง') }
     finally { setBusy(false) }
   }
   async function remove(item: Promotion) {
@@ -114,7 +135,8 @@ export default function PromotionsPage() {
       <h1 className="text-2xl font-semibold">{draft ? draft.created_at ? 'แก้ไขโปรโมชั่น' : 'เพิ่มโปรโมชั่น' : 'โปรโมชั่นหน้าเว็บ'}</h1>
       {!draft && <button className={primary} disabled={busy} onClick={() => edit(blank())}>+ เพิ่มโปรโมชั่น</button>}
     </header>
-    <p className="text-sm">ป๊อปอัปเปิดอัตโนมัติวันละครั้งต่อโปร ลูกค้ากดปุ่มลอยเพื่อดูซ้ำได้ · การตั้งค่านี้ไม่มีผลต่อราคาใน POS</p>
+    <p className="text-sm">ป๊อปอัปเปิดอัตโนมัติวันละครั้ง ลูกค้ากดปุ่มลอยเพื่อดูซ้ำได้ · การตั้งค่านี้ไม่มีผลต่อราคาใน POS</p>
+    {!draft && rows.length > 1 && <p className="text-sm">กดลูกศรเพื่อจัดลำดับ ระบบบันทึกทันทีและแสดงโปรที่อยู่บนสุดก่อนในแต่ละรูปแบบ</p>}
     {!draft && rows.some(p => p.enabled && p.placement === 'popup' && p.starts_on <= thaiDay() && p.ends_on >= thaiDay()) &&
       <a href="/?previewPromo=1" target="_blank" rel="noopener noreferrer" className="inline-block text-sm text-[#762d43] underline">ทดสอบป๊อปอัปหน้าแรกอีกครั้ง ↗</a>}
     {draft ? <form onSubmit={save} className="rounded-2xl border border-[#efe5df] bg-white p-5 text-sm">
@@ -144,14 +166,20 @@ export default function PromotionsPage() {
       {error && <p role="alert">{error}</p>}
       {busy && <p>กำลังโหลด…</p>}
       {!busy && !rows.length && !error && <p className="rounded-2xl bg-white p-10 text-center">ยังไม่มีโปรโมชั่น หน้าเว็บจะแสดงตามปกติ</p>}
-      {rows.map(p => <article key={p.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-5">
+      {rows.map((p, i) => <article key={p.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4">
+        {rows.length > 1 && <div className="flex max-sm:flex-col">
+          <button aria-label={'เลื่อนขึ้น ' + p.headline} className="grid size-10 place-items-center rounded-full hover:bg-rose-50 disabled:opacity-25" disabled={busy || i === 0} onClick={() => move(i,-1)}><ChevronUp size={20} /></button>
+          <button aria-label={'เลื่อนลง ' + p.headline} className="grid size-10 place-items-center rounded-full hover:bg-rose-50 disabled:opacity-25" disabled={busy || i === rows.length - 1} onClick={() => move(i,1)}><ChevronDown size={20} /></button>
+        </div>}
         <div className="min-w-0 flex-1 break-words"><h2 className="font-semibold">{p.headline}</h2>
           <p className="text-sm">{placements[p.placement]} · {p.starts_on} – {p.ends_on}</p>
           <small className="text-[#762d43]">{!p.enabled ? 'แบบร่าง' : p.ends_on < thaiDay() ? 'สิ้นสุดแล้ว' :
             p.destination === 'service' && !services.some(s => s.id === p.service_id) ? 'ซ่อนอยู่ · บริการปิดรับจอง' :
             p.starts_on > thaiDay() ? 'ตั้งเวลาแล้ว' : 'กำลังแสดง'}</small></div>
-        <button className={button} disabled={busy} onClick={() => edit(p)}>แก้ไข</button>
-        <button className={button} disabled={busy} onClick={() => remove(p)}>ลบ</button>
+        <div className="flex gap-2 max-sm:w-full max-sm:justify-end">
+          <button className={button} disabled={busy} onClick={() => edit(p)}>แก้ไข</button>
+          <button className={button} disabled={busy} onClick={() => remove(p)}>ลบ</button>
+        </div>
       </article>)}
     </>}
   </div>
